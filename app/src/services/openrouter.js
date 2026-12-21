@@ -43,55 +43,77 @@ export function getCompletionRetry(completion, maxTokens) {
   if (completion.model === 'liquid/lfm-3-1.7b:free') {
     return {
       model: completion.model,
-      maxTokens: 1024,
-      parameters: { reasoning: { effort: 'none' } },
+      maxTokens: 8192,
+      parameters: {},
     }
   }
   return maxTokens < 2048 ? { model: AI_MODEL, maxTokens: 2048, parameters: {} } : null
 }
 
+export function normalizeCompletionError(error) {
+  if (error?.name !== 'TimeoutError' && error?.name !== 'AbortError') return error
+  const timeoutError = new Error('Model miễn phí đang phản hồi chậm. Bé thử lại sau ít phút nhé!')
+  timeoutError.name = 'OpenRouterTimeoutError'
+  return timeoutError
+}
+
 async function requestCompletion(
   messages,
-  { maxTokens = 180, temperature = 0.4, cache = false } = {},
+  {
+    maxTokens = 180,
+    temperature = 0.4,
+    cache = false,
+    model = AI_MODEL,
+    parameters = {},
+    timeoutMs = 30_000,
+  } = {},
 ) {
   const initialMaxTokens = Math.max(maxTokens, 512)
-  const cacheKey = JSON.stringify({ messages, maxTokens: initialMaxTokens, temperature })
+  const cacheKey = JSON.stringify({
+    messages,
+    maxTokens: initialMaxTokens,
+    temperature,
+    model,
+    parameters,
+  })
   if (cache && completionCache.has(cacheKey)) return completionCache.get(cacheKey)
 
   async function send(maxTokensForAttempt, model = AI_MODEL, parameters = {}) {
-    const response = await fetch(`${API_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${requireApiKey()}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        temperature,
-        max_tokens: maxTokensForAttempt,
-        messages,
-        ...parameters,
-      }),
-      signal: AbortSignal.timeout(30_000),
-    })
+    let response
+    try {
+      response = await fetch(`${API_URL}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${requireApiKey()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature,
+          max_tokens: maxTokensForAttempt,
+          messages,
+          ...parameters,
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (error) {
+      throw normalizeCompletionError(error)
+    }
     if (!response.ok) throw new Error(await readError(response))
     return response.json()
   }
 
-  let completion = readCompletionContent(await send(initialMaxTokens))
+  let completion = readCompletionContent(await send(initialMaxTokens, model, parameters))
   const retry = getCompletionRetry(completion, initialMaxTokens)
   if (retry) {
     try {
       completion = readCompletionContent(await send(retry.maxTokens, retry.model, retry.parameters))
     } catch (error) {
-      if (retry.model !== AI_MODEL) {
+      if (retry.model !== AI_MODEL && error.name !== 'OpenRouterTimeoutError') {
         completion = readCompletionContent(await send(2048))
       } else {
         throw error
       }
-    }
-    if (completion.finishReason === 'length' && retry.model !== AI_MODEL) {
-      completion = readCompletionContent(await send(2048))
     }
   }
   if (completion.refusal) {
@@ -147,8 +169,14 @@ function isShortText(value, maxLength) {
   return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength
 }
 
+function hasVietnameseDiacritics(value) {
+  return /[a-z]\p{M}/iu.test(value.normalize('NFD'))
+}
+
+class AiStoryTranslationError extends Error {}
+
 export function validateAiStory(story) {
-  const valid =
+  const validShape =
     isShortText(story.title, 70) &&
     isShortText(story.titleTranslation, 100) &&
     Array.isArray(story.scenes) &&
@@ -174,7 +202,17 @@ export function validateAiStory(story) {
     new Set(story.question.options.map((option) => option.emoji.trim())).size === 3 &&
     story.question.options.filter((option) => option.correct).length === 1
 
-  if (!valid) throw new Error('Truyện AI chưa đúng định dạng an toàn. Bé thử tạo lại nhé!')
+  if (!validShape) throw new Error('Truyện AI chưa đúng định dạng an toàn. Bé thử tạo lại nhé!')
+
+  const translations = [
+    story.titleTranslation,
+    ...story.scenes.map((scene) => scene.translation),
+    story.question.promptTranslation,
+    ...story.question.options.map((option) => option.translation),
+  ]
+  if (!translations.every(hasVietnameseDiacritics)) {
+    throw new AiStoryTranslationError('AI chưa tạo đủ bản dịch tiếng Việt cho truyện.')
+  }
   return story
 }
 
@@ -291,14 +329,86 @@ export async function createInteractiveStory(topic) {
       {
         role: 'system',
         content:
-          'Viết truyện tiếng Anh an toàn, vui vẻ cho trẻ 4-8 tuổi, chỉ về chủ đề được chọn. Không có bạo lực, nguy hiểm, tình dục, kinh dị, nội dung người lớn hoặc yêu cầu thông tin cá nhân. Dùng câu đơn giản, mỗi trang tối đa 12 từ tiếng Anh. Chỉ trả về JSON, đúng cấu trúc: {"title":"...","titleTranslation":"...","scenes":[{"english":"...","translation":"...","illustration":"🐰"},{"english":"...","translation":"...","illustration":"..."}],"question":{"prompt":"...","promptTranslation":"...","options":[{"word":"...","translation":"...","emoji":"🐰","correct":true},{"word":"...","translation":"...","emoji":"📚","correct":false},{"word":"...","translation":"...","emoji":"🍎","correct":false}]}}. Mảng scenes phải có đúng 4 trang; mảng options có đúng 3 lựa chọn và chỉ một đáp án đúng. Không dùng HTML/Markdown.',
+          'Viết truyện tiếng Anh an toàn, vui vẻ cho trẻ 4-8 tuổi về chủ đề được chọn. Không có nội dung nguy hiểm, bạo lực, người lớn hoặc thông tin cá nhân. Mỗi trang chỉ một câu tiếng Anh đơn giản (tối đa 8 từ). Mọi trường translation phải là tiếng Việt tự nhiên có dấu, tuyệt đối không viết lại câu tiếng Anh. Ví dụ: "The cat is happy." -> "Con mèo đang vui vẻ." Chỉ trả JSON: {"title":"...","titleTranslation":"...","scenes":[{"english":"...","translation":"...","illustration":"🐰"},{"english":"...","translation":"...","illustration":"..."}],"question":{"prompt":"...","promptTranslation":"...","options":[{"word":"...","translation":"...","emoji":"🐰","correct":true},{"word":"...","translation":"...","emoji":"📚","correct":false},{"word":"...","translation":"...","emoji":"🍎","correct":false}]}}. Đúng 4 scene, 3 options và chỉ 1 correct true. Không Markdown.',
       },
       { role: 'user', content: `Tạo một truyện ngắn về: ${String(topic).slice(0, 40)}.` },
     ],
-    { maxTokens: 420, temperature: 0.7, cache: true },
+    {
+      maxTokens: 2048,
+      temperature: 0.7,
+      model: 'liquid/lfm-3-1.7b:free',
+      timeoutMs: 120_000,
+    },
   )
 
-  return validateAiStory(parseJsonObject(content))
+  const story = parseJsonObject(content)
+  try {
+    return validateAiStory(story)
+  } catch (error) {
+    if (!(error instanceof AiStoryTranslationError)) throw error
+  }
+
+  const translationContent = await requestCompletion(
+    [
+      {
+        role: 'system',
+        content:
+          'Dịch các trường được cung cấp sang tiếng Việt tự nhiên, có dấu, phù hợp trẻ nhỏ. Trả duy nhất JSON: {"titleTranslation":"...","sceneTranslations":["..."],"questionTranslation":"...","optionTranslations":["..."]}. Giữ đúng số lượng phần tử và không trả lại tiếng Anh.',
+      },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          title: story.title,
+          scenes: story.scenes.map((scene) => scene.english),
+          question: story.question.prompt,
+          options: story.question.options.map((option) => option.word),
+        }),
+      },
+    ],
+    {
+      maxTokens: 1024,
+      temperature: 0.2,
+      model: 'liquid/lfm-3-1.7b:free',
+      timeoutMs: 120_000,
+    },
+  )
+  const translations = parseJsonObject(translationContent)
+  const translatedTexts = [
+    translations.titleTranslation,
+    ...(Array.isArray(translations.sceneTranslations) ? translations.sceneTranslations : []),
+    translations.questionTranslation,
+    ...(Array.isArray(translations.optionTranslations) ? translations.optionTranslations : []),
+  ]
+  if (
+    !isShortText(translations.titleTranslation, 100) ||
+    !Array.isArray(translations.sceneTranslations) ||
+    translations.sceneTranslations.length !== story.scenes.length ||
+    !Array.isArray(translations.optionTranslations) ||
+    translations.optionTranslations.length !== story.question.options.length ||
+    !isShortText(translations.questionTranslation, 160) ||
+    !translations.sceneTranslations.every((text) => isShortText(text, 180)) ||
+    !translations.optionTranslations.every((text) => isShortText(text, 80)) ||
+    !translatedTexts.every(hasVietnameseDiacritics)
+  ) {
+    throw new Error('AI chưa tạo được bản dịch tiếng Việt cho truyện. Bé thử tạo lại nhé!')
+  }
+
+  return validateAiStory({
+    ...story,
+    titleTranslation: translations.titleTranslation,
+    scenes: story.scenes.map((scene, index) => ({
+      ...scene,
+      translation: translations.sceneTranslations[index],
+    })),
+    question: {
+      ...story.question,
+      promptTranslation: translations.questionTranslation,
+      options: story.question.options.map((option, index) => ({
+        ...option,
+        translation: translations.optionTranslations[index],
+      })),
+    },
+  })
 }
 
 export async function explainPronunciationMistake(targetWord, transcription, translation) {

@@ -4,6 +4,7 @@ import {
   parseAdaptiveWordIds,
   parseJsonObject,
   getCompletionRetry,
+  normalizeCompletionError,
   readCompletionContent,
   validateAiStory,
 } from './openrouter.js'
@@ -23,8 +24,8 @@ test('completion parser never treats private reasoning as the user-facing answer
   assert.equal(completion.finishReason, 'length')
   assert.deepEqual(getCompletionRetry(completion, 512), {
     model: 'liquid/lfm-3-1.7b:free',
-    maxTokens: 1024,
-    parameters: { reasoning: { effort: 'none' } },
+    maxTokens: 8192,
+    parameters: {},
   })
 })
 
@@ -40,6 +41,16 @@ test('truncated responses from other models retry through the free model router'
     parameters: {},
   })
   assert.equal(getCompletionRetry({ finishReason: 'stop' }, 512), null)
+})
+
+test('slow OpenRouter requests become a friendly timeout message', () => {
+  const timeout = new Error('signal timed out')
+  timeout.name = 'TimeoutError'
+
+  const normalized = normalizeCompletionError(timeout)
+  assert.equal(normalized.name, 'OpenRouterTimeoutError')
+  assert.match(normalized.message, /đang phản hồi chậm/)
+  assert.equal(normalizeCompletionError(new Error('network failed')).message, 'network failed')
 })
 
 test('AI JSON parser reads an object even when the model adds a code fence', () => {
@@ -80,6 +91,16 @@ test('AI story validator requires four bilingual scenes and exactly one correct 
   }
 
   assert.equal(validateAiStory(story), story)
+  assert.throws(
+    () =>
+      validateAiStory({
+        ...story,
+        scenes: story.scenes.map((scene, index) =>
+          index === 0 ? { ...scene, translation: 'The cat is happy.' } : scene,
+        ),
+      }),
+    /chưa tạo đủ bản dịch tiếng Việt/,
+  )
   assert.throws(() =>
     validateAiStory({
       ...story,
