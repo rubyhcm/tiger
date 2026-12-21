@@ -43,6 +43,7 @@ const scoreOutOfTen = computed(() =>
   result.value ? formatScoreOnTen(result.value.similarity) : 0,
 )
 const audioBlob = ref(null)
+const recordingUrl = ref('')
 const transcriptionInput = ref('')
 const result = ref(null)
 const busy = ref(false)
@@ -53,10 +54,18 @@ const canSpeakScore = computed(isSpeechSynthesisAvailable)
 
 function onRecording(blob) {
   stopSpeaking()
+  clearRecording()
   audioBlob.value = blob
+  recordingUrl.value = URL.createObjectURL(blob)
   transcriptionInput.value = ''
   result.value = null
   errorMessage.value = ''
+}
+
+function clearRecording() {
+  if (recordingUrl.value) URL.revokeObjectURL(recordingUrl.value)
+  recordingUrl.value = ''
+  audioBlob.value = null
 }
 
 async function checkPronunciation() {
@@ -106,7 +115,7 @@ function tryAgain() {
   stopSpeaking()
   result.value = null
   transcriptionInput.value = ''
-  audioBlob.value = null
+  clearRecording()
   errorMessage.value = ''
   serviceNotice.value = ''
 }
@@ -160,7 +169,10 @@ function speakScore() {
   }
 }
 
-onBeforeUnmount(stopSpeaking)
+onBeforeUnmount(() => {
+  stopSpeaking()
+  clearRecording()
+})
 </script>
 
 <template>
@@ -235,6 +247,22 @@ onBeforeUnmount(stopSpeaking)
             <span class="tiny-illustration" aria-hidden="true">🦋</span>
           </div>
           <AudioRecorder @recorded="onRecording" @error="errorMessage = $event" />
+          <div v-if="recordingUrl" class="recording-replay recording-replay-before-check">
+            <div class="recording-replay-heading">
+              <span aria-hidden="true">🎧</span>
+              <div>
+                <strong>Nghe lại trước khi kiểm tra</strong>
+                <small>Bé nghe lại giọng của mình nhé</small>
+              </div>
+            </div>
+            <audio
+              class="recording-player"
+              :src="recordingUrl"
+              controls
+              preload="metadata"
+              aria-label="Nghe lại giọng nói trước khi kiểm tra"
+            />
+          </div>
           <div class="manual-entry">
             <label for="transcription">Hoặc người lớn nhập từ bé vừa nói</label>
             <div class="manual-entry-row">
@@ -260,6 +288,22 @@ onBeforeUnmount(stopSpeaking)
           <p class="eyebrow">{{ result.correct ? 'BÉ LÀM ĐƯỢC RỒI!' : 'CỐ GẮNG TUYỆT VỜI!' }}</p>
           <h2>{{ result.correct ? 'Giỏi lắm!' : 'Mình thử lại nhé!' }}</h2>
           <p class="spoken-result">Máy nghe được: <strong>“{{ result.transcription }}”</strong></p>
+          <div v-if="recordingUrl" class="recording-replay">
+            <div class="recording-replay-heading">
+              <span aria-hidden="true">🎧</span>
+              <div>
+                <strong>Nghe lại giọng nói của bé</strong>
+                <small>Bé có thể nghe lại trước khi luyện từ tiếp theo</small>
+              </div>
+            </div>
+            <audio
+              class="recording-player"
+              :src="recordingUrl"
+              controls
+              preload="metadata"
+              aria-label="Phát lại phần bé đã ghi âm"
+            />
+          </div>
           <div class="score-track" role="img" :aria-label="`Độ giống ${Math.round(result.similarity * 100)} phần trăm`">
             <span :style="{ width: `${Math.round(result.similarity * 100)}%` }"></span>
           </div>

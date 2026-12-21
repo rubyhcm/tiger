@@ -38,6 +38,7 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 - Tự đọc điểm phát âm trên thang 10 sau khi chấm; lời nhận xét vẫn hiển thị bằng chữ.
 - Màn hình luyện nói có thể chuyển từ trước/sau hoặc chọn trực tiếp từ trong danh sách.
 - Ghi âm tối đa 10 giây và nghe lại bản ghi.
+- Có thể nghe lại bản ghi trước khi kiểm tra và trên màn hình kết quả sau khi chấm.
 - Tùy chọn nhận diện qua OpenRouter; điểm phát âm được điều chỉnh khích lệ, câu đúng tuyệt đối đạt 10/10 và từ 8/10 được tính là đúng.
 - Tự đưa từ cần luyện vào danh sách ôn; gỡ sau hai lần đúng liên tiếp.
 - Điểm, tiến độ, huy hiệu và lịch sử lưu trong LocalStorage.

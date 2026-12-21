@@ -4,7 +4,6 @@ import { onBeforeUnmount, ref } from 'vue'
 const emit = defineEmits(['recorded', 'error'])
 const isRecording = ref(false)
 const recordingError = ref('')
-const previewUrl = ref('')
 let recorder
 let stream
 let chunks = []
@@ -32,8 +31,6 @@ async function startRecording() {
         emit('error', 'Mình chưa thu được âm thanh. Bé thử nói gần micro hơn nhé!')
         return
       }
-      if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-      previewUrl.value = URL.createObjectURL(blob)
       emit('recorded', blob)
     }, { once: true })
     recorder.start()
@@ -63,7 +60,6 @@ onBeforeUnmount(() => {
   if (timer) window.clearInterval(timer)
   if (recorder?.state === 'recording') recorder.stop()
   stream?.getTracks().forEach((track) => track.stop())
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
 })
 </script>
 
@@ -82,7 +78,6 @@ onBeforeUnmount(() => {
     <p class="helper-text">
       {{ isRecording ? 'Bé nói từ tiếng Anh thật to nhé!' : 'Nói trong tối đa 10 giây' }}
     </p>
-    <audio v-if="previewUrl" class="audio-preview" :src="previewUrl" controls aria-label="Nghe lại giọng nói" />
     <p v-if="recordingError" class="message message-error" role="alert">{{ recordingError }}</p>
   </section>
 </template>
