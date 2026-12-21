@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { vocabulary } from '../data/vocabulary'
 import { playAnswerSound } from '../utils/answerSound'
 import { createImageMatchingRound } from '../utils/imageMatching'
+import { speakText, stopSpeaking } from '../utils/speech'
 
 const round = ref(createImageMatchingRound(vocabulary))
 const matchedIds = ref([])
@@ -11,25 +12,34 @@ const wrongPair = ref(null)
 const correctPairCount = ref(0)
 const feedback = ref('Chọn một từ rồi tìm hình phù hợp nhé!')
 const audioNotice = ref('')
+const speechNotice = ref('')
 const isRoundComplete = computed(() => matchedIds.value.length === round.value.pairs.length)
 
-function selectWord(wordId) {
-  if (isRoundComplete.value || matchedIds.value.includes(wordId)) return
+function speakMeaning(meaning) {
+  const didSpeak = speakText(meaning, { lang: 'vi-VN', rate: 0.9 })
+  speechNotice.value = didSpeak ? '' : 'Thiết bị này chưa hỗ trợ đọc nghĩa tiếng Việt.'
+}
 
-  selectedWordId.value = wordId
+function selectWord(word) {
+  if (isRoundComplete.value || matchedIds.value.includes(word.id)) return
+
+  selectedWordId.value = word.id
   wrongPair.value = null
+  audioNotice.value = ''
   feedback.value = 'Bây giờ bé chạm vào hình tương ứng nhé!'
+  speakMeaning(word.translation)
 }
 
 async function selectImage(image) {
   if (isRoundComplete.value) return
+  audioNotice.value = ''
+  speakMeaning(image.translation)
   if (selectedWordId.value === null) {
     feedback.value = 'Bé hãy chọn một từ trước nhé!'
     return
   }
 
   const isMatch = selectedWordId.value === image.id
-  audioNotice.value = ''
   if (isMatch) {
     matchedIds.value = [...matchedIds.value, image.id]
     correctPairCount.value += 1
@@ -63,7 +73,11 @@ function startNextRound() {
   wrongPair.value = null
   feedback.value = 'Chọn một từ rồi tìm hình phù hợp nhé!'
   audioNotice.value = ''
+  speechNotice.value = ''
+  stopSpeaking()
 }
+
+onBeforeUnmount(stopSpeaking)
 </script>
 
 <template>
@@ -71,7 +85,7 @@ function startNextRound() {
     <div class="page-heading">
       <p class="eyebrow">TRÒ CHƠI GHÉP CẶP</p>
       <h1>Ghép từ với hình <span aria-hidden="true">🧩</span></h1>
-      <p class="intro-copy">Chạm vào một từ, rồi chạm vào hình có ý nghĩa phù hợp nhé!</p>
+      <p class="intro-copy">Chạm vào từ hoặc hình để nghe nghĩa tiếng Việt. Sau đó ghép từ với hình tương ứng nhé!</p>
     </div>
 
     <article class="image-matching-card">
@@ -96,7 +110,7 @@ function startNextRound() {
               type="button"
               :disabled="matchedIds.includes(word.id) || isRoundComplete"
               :aria-pressed="selectedWordId === word.id"
-              @click="selectWord(word.id)"
+              @click="selectWord(word)"
             >
               <span>{{ word.word }}</span>
               <span v-if="matchedIds.includes(word.id)" class="matching-check" aria-hidden="true">✓</span>
@@ -133,6 +147,7 @@ function startNextRound() {
           {{ feedback }}
         </p>
         <p v-if="audioNotice" class="image-quiz-audio-notice">{{ audioNotice }}</p>
+        <p v-if="speechNotice" class="image-quiz-audio-notice">{{ speechNotice }}</p>
         <button
           v-if="isRoundComplete"
           class="button button-primary image-quiz-next"

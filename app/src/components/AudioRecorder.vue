@@ -1,6 +1,12 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
 
+const props = defineProps({
+  recordingHint: {
+    type: String,
+    default: 'Bé nói từ tiếng Anh thật to nhé!',
+  },
+})
 const emit = defineEmits(['recorded', 'error'])
 const isRecording = ref(false)
 const recordingError = ref('')
@@ -76,7 +82,7 @@ onBeforeUnmount(() => {
       <strong>{{ isRecording ? `Đang nghe… ${seconds}s` : 'Bấm để nói' }}</strong>
     </button>
     <p class="helper-text">
-      {{ isRecording ? 'Bé nói từ tiếng Anh thật to nhé!' : 'Nói trong tối đa 10 giây' }}
+      {{ isRecording ? props.recordingHint : 'Nói trong tối đa 10 giây' }}
     </p>
     <p v-if="recordingError" class="message message-error" role="alert">{{ recordingError }}</p>
   </section>

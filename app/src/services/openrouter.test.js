@@ -6,6 +6,7 @@ import {
   getCompletionRetry,
   parseAiVocabularyQuiz,
   parseAiSpeakingSentence,
+  parseVietnameseSentenceTranslation,
   normalizeCompletionError,
   parseRoleplayTurn,
   readCompletionContent,
@@ -194,6 +195,14 @@ test('AI speaking sentence parser accepts a short bilingual sentence and rejects
     () => parseAiSpeakingSentence(response, ['The cat is happy.']),
     /đã dùng/,
   )
+})
+
+test('Vietnamese sentence translation parser accepts a short English sentence', () => {
+  assert.equal(
+    parseVietnameseSentenceTranslation('{"english":"I want an apple."}'),
+    'I want an apple.',
+  )
+  assert.throws(() => parseVietnameseSentenceTranslation('{"english":""}'))
 })
 
 test('AI story validator requires four bilingual scenes and exactly one correct answer', () => {

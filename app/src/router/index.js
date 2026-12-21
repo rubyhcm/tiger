@@ -13,8 +13,7 @@ const routes = [
   },
   {
     path: '/quiz',
-    name: 'ImageQuiz',
-    component: () => import('../views/ImageQuizView.vue')
+    redirect: '/listen'
   },
   {
     path: '/listen',
@@ -35,6 +34,11 @@ const routes = [
     path: '/sentence-builder',
     name: 'SentenceBuilder',
     component: () => import('../views/SentenceBuilderView.vue')
+  },
+  {
+    path: '/translate-speak',
+    name: 'TranslateSpeak',
+    component: () => import('../views/VietnameseToEnglishView.vue')
   },
   {
     path: '/ai-learning',

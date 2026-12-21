@@ -30,18 +30,18 @@ VITE_OPENROUTER_API_KEY=your_openrouter_api_key
 ```
 
 Khởi động lại Vite sau khi thay đổi biến môi trường. Không commit `.env.local`; tệp `.local` được gitignore. Nếu chưa cấu hình API, bé vẫn có thể luyện bằng cách người lớn nhập lại từ bé vừa nói; phản hồi cơ bản hoạt động không cần API.
-Các hoạt động chat dùng bộ định tuyến model miễn phí `openrouter/free`; nhận dạng giọng nói chỉ chọn model có hậu tố `:free`.
+Các hoạt động chat chỉ dùng bộ định tuyến miễn phí `openrouter/free` hoặc model miễn phí có hậu tố `:free`; nhận dạng giọng nói cũng chỉ chọn model `:free`.
 
 **Lưu ý bảo mật:** đây là MVP chạy hoàn toàn trong trình duyệt. Khóa có tiền tố `VITE_` được gửi tới client và có thể bị người dùng khác xem nếu triển khai công khai. Chỉ dùng khóa cá nhân khi chạy cục bộ; không dùng khóa có quyền truy cập rộng hoặc đưa ứng dụng lên mạng công khai trước khi chuyển API call qua backend bảo mật.
 
 ## Tính năng hiện có
 
 - Mỗi từ có biểu tượng riêng theo nghĩa, kèm phát âm bằng Web Speech API.
-- Trò chơi chọn hình hiển thị từ ngẫu nhiên kèm nghĩa tiếng Việt, bốn biểu tượng riêng biệt và âm báo đúng/sai.
 - Trò chơi nghe từ tiếng Anh rồi chọn hình tương ứng; chạm vào từng hình để nghe nghĩa tiếng Việt, và xem nghĩa đáp án sau khi trả lời.
-- Trò chơi ghép cặp cho bé nối bốn từ ngẫu nhiên với bốn hình minh họa tương ứng.
+- Trò chơi ghép cặp cho bé nối bốn từ ngẫu nhiên với bốn hình minh họa tương ứng; chạm vào từ hoặc hình để nghe nghĩa tiếng Việt.
 - Truyện tranh song ngữ có lời đọc tiếng Anh, các trang minh họa và câu hỏi tương tác cuối truyện.
 - Trò chơi nghe câu tiếng Anh rồi sắp xếp các thẻ từ theo đúng thứ tự.
+- Bé nói câu tiếng Việt, AI dịch sang tiếng Anh và đọc câu mẫu chậm để bé nói theo.
 - Góc học AI gồm gia sư hỏi đáp, lượt ôn từ cá nhân hóa, hội thoại nhập vai song ngữ, bộ 5 câu đố từ vựng theo chủ đề, truyện tương tác và câu luyện nói được AI tạo mới để hạn chế lặp lại.
 - Khi bé nói sai trong phần luyện phát âm, có thể yêu cầu AI giải thích từ mẫu và gợi ý thử lại.
 - Lọc từ luyện nói theo nhóm chủ đề hoặc xem toàn bộ từ.
@@ -55,7 +55,7 @@ Các hoạt động chat dùng bộ định tuyến model miễn phí `openroute
 - Điểm, tiến độ, huy hiệu và lịch sử lưu trong LocalStorage.
 - Xuất dữ liệu học thành tệp JSON tại trang thành tích.
 
-Các hoạt động AI chỉ gọi model khi bé gửi câu hỏi, tạo lượt ôn, hội thoại, bộ câu đố, truyện hoặc yêu cầu góp ý. Danh sách từ ôn tập và truyện theo cùng chủ đề được lưu trong bộ nhớ của phiên để tránh gọi lặp; câu hỏi tự do, câu trả lời hội thoại và lời nói của bé không được lưu vào bộ nhớ cache này. Lượt ôn chỉ gửi danh sách từ cùng số lần luyện/sai, không gửi tên hay lịch sử đầy đủ. Nếu model dùng hết token cho phần suy luận, ứng dụng tự thử lại một lần với giới hạn cao hơn và không hiển thị nội dung suy luận. Nếu gửi bản ghi âm để luyện câu, âm thanh được chuyển đến dịch vụ nhận dạng OpenRouter; ứng dụng không lưu bản ghi của hoạt động này. Không nhập thông tin cá nhân của trẻ vào gia sư AI hoặc hội thoại nhập vai.
+Các hoạt động AI chỉ gọi model khi bé gửi câu hỏi, tạo lượt ôn, hội thoại, bộ câu đố, truyện hoặc yêu cầu góp ý/dịch. Danh sách từ ôn tập và truyện theo cùng chủ đề được lưu trong bộ nhớ của phiên để tránh gọi lặp; câu hỏi tự do, câu trả lời hội thoại, câu cần dịch và lời nói của bé không được lưu vào bộ nhớ cache này. Lượt ôn chỉ gửi danh sách từ cùng số lần luyện/sai, không gửi tên hay lịch sử đầy đủ. Nếu model dùng hết token cho phần suy luận, ứng dụng tự thử lại một lần với giới hạn cao hơn và không hiển thị nội dung suy luận. Nếu gửi bản ghi âm để luyện câu hoặc dịch câu tiếng Việt, âm thanh được chuyển đến dịch vụ nhận dạng OpenRouter; ứng dụng không lưu bản ghi. Không nhập thông tin cá nhân của trẻ vào gia sư AI hoặc hội thoại nhập vai.
 
 ## Lưu trữ
 

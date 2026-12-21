@@ -75,14 +75,6 @@ function shuffleCard() {
           <p>Nghe từ mẫu, luyện nói và nhận lời động viên sau mỗi lượt.</p>
           <RouterLink class="button button-primary button-wide" to="/practice">Bắt đầu luyện nói <span>→</span></RouterLink>
         </div>
-        <RouterLink class="side-card review-teaser quiz-teaser" to="/quiz">
-          <span class="side-icon" aria-hidden="true">🧩</span>
-          <span>
-            <strong>Trò chơi chọn hình</strong>
-            <small>Đọc từ rồi tìm hình đúng</small>
-          </span>
-          <span class="teaser-arrow" aria-hidden="true">→</span>
-        </RouterLink>
         <RouterLink class="side-card review-teaser listen-teaser" to="/listen">
           <span class="side-icon" aria-hidden="true">🔊</span>
           <span>
@@ -120,6 +112,14 @@ function shuffleCard() {
           <span>
             <strong>Nghe và xếp câu</strong>
             <small>Nghe rồi ghép các thẻ từ</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
+        <RouterLink class="side-card review-teaser" to="/translate-speak">
+          <span class="side-icon" aria-hidden="true">🗣️</span>
+          <span>
+            <strong>Nói Việt, nghe Anh</strong>
+            <small>Nói câu tiếng Việt, nghe câu tiếng Anh</small>
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>

@@ -1001,10 +1001,6 @@ body {
   font-size: 12px;
   font-weight: 800;
 }
-.quiz-teaser .side-icon {
-  color: #f4e3a8;
-  background: #39466d;
-}
 .image-quiz-card {
   width: min(820px, 100%);
   margin: 0 auto;

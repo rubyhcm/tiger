@@ -424,7 +424,44 @@ export async function createVocabularyQuiz(candidates, mode) {
   return parseAiVocabularyQuiz(content, candidates, mode)
 }
 
-export async function transcribeAudio(audioBlob) {
+export function parseVietnameseSentenceTranslation(content) {
+  const result = parseJsonObject(content)
+  const english = typeof result.english === 'string' ? result.english.trim() : ''
+  if (!isShortText(english, 200) || english.split(/\s+/u).length > 40) {
+    throw new Error('AI chưa dịch được câu ngắn sang tiếng Anh. Bé thử lại nhé!')
+  }
+  return english
+}
+
+export async function translateVietnameseSentence(sentence) {
+  const vietnamese = typeof sentence === 'string' ? sentence.trim() : ''
+  if (!vietnamese || vietnamese.length > 250) {
+    throw new Error('Câu tiếng Việt cần dịch phải có từ 1 đến 250 ký tự.')
+  }
+
+  const content = await requestCompletion(
+    [
+      {
+        role: 'system',
+        content:
+          'Dịch chính xác một câu tiếng Việt sang tiếng Anh tự nhiên, đơn giản, phù hợp cho bé 4-5 tuổi. Giữ nguyên ý, không thêm chi tiết. Chỉ trả JSON {"english":"câu tiếng Anh"} và không giải thích.',
+      },
+      { role: 'user', content: JSON.stringify({ sentence: vietnamese }) },
+    ],
+    {
+      maxTokens: 1024,
+      temperature: 0.2,
+      model: 'liquid/lfm-3-1.7b:free',
+      timeoutMs: 60_000,
+    },
+  )
+  return parseVietnameseSentenceTranslation(content)
+}
+
+export async function transcribeAudio(audioBlob, language = 'en') {
+  if (!['en', 'vi'].includes(language)) {
+    throw new Error('Ngôn ngữ ghi âm chưa được hỗ trợ.')
+  }
   const key = requireApiKey()
   let lastError = 'Không thể nhận diện giọng nói.'
 
@@ -432,7 +469,7 @@ export async function transcribeAudio(audioBlob) {
     const form = new FormData()
     form.append('file', audioBlob, 'recording.webm')
     form.append('model', model)
-    form.append('language', 'en')
+    form.append('language', language)
 
     try {
       const response = await fetch(`${API_URL}/audio/transcriptions`, {
