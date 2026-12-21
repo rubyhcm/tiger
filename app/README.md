@@ -1,0 +1,46 @@
+# Bé học tiếng Anh vui vẻ
+
+Ứng dụng Vue 3 giúp bé học 20 từ vựng, luyện phát âm, ôn từ chưa đúng và theo dõi thành tích. Tiến độ được lưu cục bộ trên trình duyệt.
+
+## Chạy ứng dụng
+
+Chạy các lệnh sau từ thư mục gốc của dự án (`tiger/`):
+
+```sh
+npm install
+npm run dev
+```
+
+Các lệnh `npm test` và `npm run build` cũng chạy được từ thư mục gốc. Nếu đang đứng trong `app/`, có thể chạy script tương ứng trực tiếp tại đó.
+
+Chạy kiểm tra và tạo bản production:
+
+```sh
+npm test
+npm run build
+```
+
+## Nhận diện giọng nói và phản hồi AI
+
+Để gửi bản ghi âm đến OpenRouter, tạo `app/.env.local` với nội dung:
+
+```env
+VITE_OPENROUTER_API_KEY=your_openrouter_api_key
+```
+
+Khởi động lại Vite sau khi thay đổi biến môi trường. Không commit `.env.local`; tệp `.local` được gitignore. Nếu chưa cấu hình API, bé vẫn có thể luyện bằng cách người lớn nhập lại từ bé vừa nói; phản hồi cơ bản hoạt động không cần API.
+
+**Lưu ý bảo mật:** đây là MVP chạy hoàn toàn trong trình duyệt. Khóa có tiền tố `VITE_` được gửi tới client và có thể bị người dùng khác xem nếu triển khai công khai. Chỉ dùng khóa cá nhân khi chạy cục bộ; không dùng khóa có quyền truy cập rộng hoặc đưa ứng dụng lên mạng công khai trước khi chuyển API call qua backend bảo mật.
+
+## Tính năng hiện có
+
+- Thẻ từ vựng có phát âm bằng Web Speech API.
+- Ghi âm tối đa 10 giây và nghe lại bản ghi.
+- Tùy chọn nhận diện qua OpenRouter; tính điểm tương đồng bằng Levenshtein.
+- Tự đưa từ cần luyện vào danh sách ôn; gỡ sau hai lần đúng liên tiếp.
+- Điểm, tiến độ, huy hiệu và lịch sử lưu trong LocalStorage.
+- Xuất dữ liệu học thành tệp JSON tại trang thành tích.
+
+## Lưu trữ
+
+Dữ liệu nằm trong LocalStorage trên thiết bị hiện tại. Xóa dữ liệu trang web hoặc đổi trình duyệt sẽ làm mất tiến độ. Không có đồng bộ nhiều thiết bị ở phiên bản MVP.

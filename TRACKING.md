@@ -57,32 +57,24 @@ tiger/
 
 ## Tiến Độ Phase 1
 
-### 🚀 Đang Thực Hiện (2026-12-21)
-**Task 1: Setup Vue.js Project & Core Structure**
-- [ ] Khởi tạo Vue 3 + Vite project
-- [ ] Cài đặt dependencies (Vue Router, VueUse, Tailwind CSS)
-- [ ] Tạo cấu trúc thư mục
-- [ ] Cấu hình router (4 views: Home, Practice, Review, Stats)
-- [ ] Setup layout và navigation bar thân thiện trẻ em
+### ✅ Đã hoàn thành
+- [x] **Task 1:** Vue 3/Vite, router cho 4 trang, layout responsive và điều hướng.
+- [x] **Task 2:** 20 từ vựng, flashcard, lật nghĩa, nghe phát âm, chuyển/xáo thẻ.
+- [x] **Task 3:** LocalStorage versioned, user/attempt UUID, timestamp, sync metadata.
+- [x] **Task 4:** Ghi âm MediaRecorder, giới hạn 10 giây, playback và xử lý quyền micro.
+- [x] **Task 5:** Dịch vụ OpenRouter cho transcription và phản hồi AI; khóa API cấu hình bằng biến môi trường. Retry đổi model khi transcription lỗi.
+- [x] **Task 6:** Levenshtein similarity và kiểm tra unit test.
+- [x] **Task 7:** Feedback thân thiện với fallback khi chưa cấu hình API.
+- [x] **Task 8:** Luồng luyện từ, chấm điểm, lưu attempt và xử lý lỗi.
+- [x] **Task 9:** Tự thêm từ sai vào ôn tập, xóa sau hai lần đúng liên tiếp.
+- [x] **Task 10:** Thống kê, tiến độ, huy hiệu, lịch sử, xuất JSON và xóa dữ liệu có xác nhận.
+- [x] **Task 11:** Thiết kế responsive, focus states, reduced-motion và giao diện tiếng Việt.
+- [ ] **Task 12:** Cần kiểm tra quyền micro/API trên thiết bị thật và hoàn thiện tài liệu Phase 2; backend Phase 2 chưa triển khai.
 
-### 📋 Chờ Thực Hiện
-- **Task 2**: Vocabulary Data & FlashCard Component
-- **Task 3**: Backend-Ready State Management
-- **Task 4**: Audio Recording Component
-- **Task 5**: OpenRouter Service Layer
-- **Task 6**: Text Similarity Algorithm
-- **Task 7**: AI Feedback Service
-- **Task 8**: Practice View - Complete Workflow
-- **Task 9**: Review System - Auto-Save Wrong Words
-- **Task 10**: Statistics View & Gamification
-- **Task 11**: UI/UX Polish - Child-Friendly Design
-- **Task 12**: Error Handling, Documentation & Phase 2 Prep
-
-### ✅ Hoàn Thành
-- [x] Lập kế hoạch chi tiết 2-phase strategy
-- [x] Nghiên cứu kỹ thuật (OpenRouter API, Vue.js, Levenshtein Distance)
-- [x] Thiết kế data structure backend-ready
-- [x] Tạo file IMPLEMENTATION_PLAN.md
+### ✅ Tài liệu nền
+- [x] Lập kế hoạch chi tiết 2-phase strategy.
+- [x] Thiết kế data structure backend-ready.
+- [x] Hướng dẫn chạy ứng dụng và cấu hình API trong `app/README.md`.
 
 ## Ghi Chú Kỹ Thuật
 
