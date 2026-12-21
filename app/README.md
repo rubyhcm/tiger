@@ -42,6 +42,7 @@ Các hoạt động chat chỉ dùng bộ định tuyến miễn phí `openroute
 - Truyện tranh song ngữ có lời đọc tiếng Anh, các trang minh họa và câu hỏi tương tác cuối truyện.
 - Trò chơi nghe câu tiếng Anh rồi sắp xếp các thẻ từ theo đúng thứ tự.
 - Bé nói câu tiếng Việt, AI dịch sang tiếng Anh và đọc câu mẫu chậm để bé nói theo.
+- Bé hỏi nghĩa một từ bằng tiếng Việt, bằng giọng nói hoặc nhập câu, rồi nghe từ tiếng Anh được phát âm. Từ đã có trong danh sách học được tra trực tiếp; các từ khác dùng AI.
 - Góc học AI gồm gia sư hỏi đáp, lượt ôn từ cá nhân hóa, hội thoại nhập vai song ngữ, bộ 5 câu đố từ vựng theo chủ đề, truyện tương tác và câu luyện nói được AI tạo mới để hạn chế lặp lại.
 - Khi bé nói sai trong phần luyện phát âm, có thể yêu cầu AI giải thích từ mẫu và gợi ý thử lại.
 - Lọc từ luyện nói theo nhóm chủ đề hoặc xem toàn bộ từ.

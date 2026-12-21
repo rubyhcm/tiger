@@ -41,6 +41,11 @@ const routes = [
     component: () => import('../views/VietnameseToEnglishView.vue')
   },
   {
+    path: '/ask-word',
+    name: 'AskWord',
+    component: () => import('../views/AskEnglishWordView.vue')
+  },
+  {
     path: '/ai-learning',
     name: 'AiLearning',
     component: () => import('../views/AiLearningView.vue')

@@ -123,6 +123,14 @@ function shuffleCard() {
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>
+        <RouterLink class="side-card review-teaser" to="/ask-word">
+          <span class="side-icon" aria-hidden="true">❓</span>
+          <span>
+            <strong>Hỏi từ tiếng Anh</strong>
+            <small>Hỏi bằng tiếng Việt, nghe từ tiếng Anh</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
         <RouterLink class="side-card review-teaser" to="/review">
           <span class="side-icon" aria-hidden="true">🌱</span>
           <span>

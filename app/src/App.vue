@@ -13,6 +13,7 @@ const links = [
   { to: '/stories', name: 'Stories', label: 'Truyện kể', icon: '📖' },
   { to: '/sentence-builder', name: 'SentenceBuilder', label: 'Xếp câu', icon: '🧱' },
   { to: '/translate-speak', name: 'TranslateSpeak', label: 'Nói Việt, nghe Anh', icon: '🗣️' },
+  { to: '/ask-word', name: 'AskWord', label: 'Hỏi từ tiếng Anh', icon: '❓' },
   { to: '/ai-learning', name: 'AiLearning', label: 'AI học vui', icon: '✨' },
   { to: '/review', name: 'Review', label: 'Ôn tập', icon: '🌟' },
   { to: '/stats', name: 'Stats', label: 'Thành tích', icon: '🏆' },

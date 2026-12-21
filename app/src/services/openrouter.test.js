@@ -7,6 +7,9 @@ import {
   parseAiVocabularyQuiz,
   parseAiSpeakingSentence,
   parseVietnameseSentenceTranslation,
+  parseVietnameseWordTranslation,
+  translateVietnameseWord,
+  cleanTranscription,
   normalizeCompletionError,
   parseRoleplayTurn,
   readCompletionContent,
@@ -203,6 +206,28 @@ test('Vietnamese sentence translation parser accepts a short English sentence', 
     'I want an apple.',
   )
   assert.throws(() => parseVietnameseSentenceTranslation('{"english":""}'))
+})
+
+test('Vietnamese word translation parser returns a short English word or phrase', () => {
+  assert.equal(parseVietnameseWordTranslation('{"english":"cow"}'), 'cow')
+  assert.equal(parseVietnameseWordTranslation('{"english":"Book."}'), 'book')
+  assert.equal(parseVietnameseWordTranslation('{"english":"school bus"}'), 'school bus')
+  assert.throws(() => parseVietnameseWordTranslation('{"english":"Con bò là cow"}'))
+  assert.throws(() => parseVietnameseWordTranslation('{"english":"a very large cow"}'))
+})
+
+test('known vocabulary and common Vietnamese synonyms are translated without model ambiguity', async () => {
+  assert.equal(await translateVietnameseWord('Con heo tiếng Anh là gì?'), 'pig')
+  assert.equal(await translateVietnameseWord('Con bò tiếng Anh là gì?'), 'cow')
+  assert.equal(await translateVietnameseWord('Quyển sách tiếng Anh là gì?'), 'book')
+})
+
+test('transcription removes speaker markers from the recognized question', () => {
+  assert.equal(
+    cleanTranscription('<|speaker:0|> Con heo tiếng Anh là gì?'),
+    'Con heo tiếng Anh là gì?',
+  )
+  assert.equal(cleanTranscription(null), '')
 })
 
 test('AI story validator requires four bilingual scenes and exactly one correct answer', () => {

@@ -1,4 +1,5 @@
 import { meetsPronunciationScore } from '../utils/textSimilarity.js'
+import { vocabulary } from '../data/vocabulary.js'
 
 const API_URL = 'https://openrouter.ai/api/v1'
 const STT_MODELS = [
@@ -433,6 +434,89 @@ export function parseVietnameseSentenceTranslation(content) {
   return english
 }
 
+export function parseVietnameseWordTranslation(content) {
+  const result = parseJsonObject(content)
+  const english =
+    typeof result.english === 'string'
+      ? result.english.trim().replace(/^["'“”]+|["'“”]+$/gu, '').replace(/[.!?]+$/u, '')
+      : ''
+  if (
+    !isShortText(english, 50) ||
+    english.split(/\s+/u).length > 3 ||
+    /^(?:a|an|the)\s/iu.test(english) ||
+    !/^[\p{L}]+(?:[ '-][\p{L}]+)*$/u.test(english) ||
+    hasVietnameseDiacritics(english)
+  ) {
+    throw new Error('AI chưa nhận ra từ bé muốn hỏi. Bé thử hỏi lại nhé!')
+  }
+  return english.toLocaleLowerCase('en-US')
+}
+
+function normalizeVietnameseVocabularyText(text) {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('vi-VN')
+    .replace(/\bheo\b/gu, 'lon')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+}
+
+const vocabularyByTranslationLength = [...vocabulary].sort(
+  (left, right) => right.translation.length - left.translation.length,
+)
+
+function findVocabularyTranslation(question) {
+  const normalizedQuestion = ` ${normalizeVietnameseVocabularyText(question)} `
+  const matches = vocabularyByTranslationLength
+    .filter((item) => {
+      const translation = normalizeVietnameseVocabularyText(item.translation)
+      return translation && normalizedQuestion.includes(` ${translation} `)
+    })
+    .map((item) => ({
+      word: item.word,
+      translation: normalizeVietnameseVocabularyText(item.translation),
+    }))
+  const longestMatchLength = matches.reduce(
+    (longest, match) => Math.max(longest, match.translation.length),
+    0,
+  )
+  const bestMatches = new Set(
+    matches
+      .filter(({ translation }) => translation.length === longestMatchLength)
+      .map(({ word }) => word),
+  )
+  return bestMatches.size === 1 ? bestMatches.values().next().value : undefined
+}
+
+export async function translateVietnameseWord(question) {
+  const vietnamese = typeof question === 'string' ? question.trim() : ''
+  if (!vietnamese || vietnamese.length > 180) {
+    throw new Error('Câu hỏi cần có từ 1 đến 180 ký tự.')
+  }
+
+  const vocabularyAnswer = findVocabularyTranslation(vietnamese)
+  if (vocabularyAnswer) return vocabularyAnswer
+
+  const content = await requestCompletion(
+    [
+      {
+        role: 'system',
+        content:
+          'Tìm từ hoặc cụm danh từ tiếng Việt mà bé muốn hỏi nghĩa tiếng Anh, ví dụ “Con bò tiếng Anh là gì?” thì là “con bò”. Chỉ dịch từ/cụm danh từ đó sang tiếng Anh, không dịch cả câu hỏi và không thêm mạo từ, giải thích hay cách đọc. Nếu câu hỏi không có từ cần dịch, trả {"english":""}. Chỉ trả JSON {"english":"cow"}.',
+      },
+      { role: 'user', content: JSON.stringify({ question: vietnamese }) },
+    ],
+    {
+      maxTokens: 128,
+      temperature: 0.1,
+      model: 'liquid/lfm-3-1.7b:free',
+      timeoutMs: 60_000,
+    },
+  )
+  return parseVietnameseWordTranslation(content)
+}
+
 export async function translateVietnameseSentence(sentence) {
   const vietnamese = typeof sentence === 'string' ? sentence.trim() : ''
   if (!vietnamese || vietnamese.length > 250) {
@@ -484,7 +568,7 @@ export async function transcribeAudio(audioBlob, language = 'en') {
       }
 
       const result = await response.json()
-      const text = result.text?.trim()
+      const text = cleanTranscription(result.text)
       if (!text) throw new Error('Không nghe rõ lời bé. Mình thử lại nhé!')
       return text
     } catch (error) {
@@ -497,6 +581,12 @@ export async function transcribeAudio(audioBlob, language = 'en') {
   }
 
   throw new Error(lastError)
+}
+
+export function cleanTranscription(text) {
+  return typeof text === 'string'
+    ? text.replace(/<\|speaker:\d+\|>/giu, ' ').replace(/\s+/gu, ' ').trim()
+    : ''
 }
 
 export async function getPronunciationFeedback(targetWord, transcription, similarity) {
