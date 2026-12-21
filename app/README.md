@@ -7,11 +7,12 @@
 Chạy các lệnh sau từ thư mục gốc của dự án (`tiger/`):
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
 Các lệnh `npm test` và `npm run build` cũng chạy được từ thư mục gốc. Nếu đang đứng trong `app/`, có thể chạy script tương ứng trực tiếp tại đó.
+Không sao chép thư mục `node_modules` giữa các máy hoặc hệ điều hành; thư mục này bị Git bỏ qua. Sau khi lấy mã nguồn trên máy mới, chạy `npm ci` ở thư mục gốc để cài lại dependency đúng theo lockfile và tạo lại quyền thực thi cho Vite.
 
 Chạy kiểm tra và tạo bản production:
 
