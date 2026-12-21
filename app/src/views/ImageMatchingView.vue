@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { vocabulary } from '../data/vocabulary'
 import { playAnswerSound } from '../utils/answerSound'
 import { createImageMatchingRound } from '../utils/imageMatching'
-import { speakText, stopSpeaking } from '../utils/speech'
+import { speakSequence, stopSpeaking } from '../utils/speech'
 
 const round = ref(createImageMatchingRound(vocabulary))
 const matchedIds = ref([])
@@ -15,9 +15,12 @@ const audioNotice = ref('')
 const speechNotice = ref('')
 const isRoundComplete = computed(() => matchedIds.value.length === round.value.pairs.length)
 
-function speakMeaning(meaning) {
-  const didSpeak = speakText(meaning, { lang: 'vi-VN', rate: 0.9 })
-  speechNotice.value = didSpeak ? '' : 'Thiết bị này chưa hỗ trợ đọc nghĩa tiếng Việt.'
+function speakWord(word) {
+  const didSpeak = speakSequence([
+    { text: word.word, lang: 'en-US', rate: 0.8 },
+    { text: word.translation, lang: 'vi-VN', rate: 0.9 },
+  ])
+  speechNotice.value = didSpeak ? '' : 'Thiết bị này chưa hỗ trợ đọc từ tiếng Anh và nghĩa tiếng Việt.'
 }
 
 function selectWord(word) {
@@ -27,40 +30,40 @@ function selectWord(word) {
   wrongPair.value = null
   audioNotice.value = ''
   feedback.value = 'Bây giờ bé chạm vào hình tương ứng nhé!'
-  speakMeaning(word.translation)
+  speakWord(word)
 }
 
 async function selectImage(image) {
   if (isRoundComplete.value) return
   audioNotice.value = ''
-  speakMeaning(image.translation)
   if (selectedWordId.value === null) {
     feedback.value = 'Bé hãy chọn một từ trước nhé!'
-    return
-  }
-
-  const isMatch = selectedWordId.value === image.id
-  if (isMatch) {
-    matchedIds.value = [...matchedIds.value, image.id]
-    correctPairCount.value += 1
-    selectedWordId.value = null
-    wrongPair.value = null
-    feedback.value = isRoundComplete.value
-      ? 'Tuyệt vời! Bé đã ghép đúng cả bốn cặp! 🎉'
-      : 'Đúng rồi! Cùng ghép cặp tiếp theo nào!'
   } else {
-    wrongPair.value = { wordId: selectedWordId.value, imageId: image.id }
-    selectedWordId.value = null
-    feedback.value = 'Chưa khớp rồi, bé thử ghép lại nhé!'
+    const isMatch = selectedWordId.value === image.id
+    if (isMatch) {
+      matchedIds.value = [...matchedIds.value, image.id]
+      correctPairCount.value += 1
+      selectedWordId.value = null
+      wrongPair.value = null
+      feedback.value = isRoundComplete.value
+        ? 'Tuyệt vời! Bé đã ghép đúng cả bốn cặp! 🎉'
+        : 'Đúng rồi! Cùng ghép cặp tiếp theo nào!'
+    } else {
+      wrongPair.value = { wordId: selectedWordId.value, imageId: image.id }
+      selectedWordId.value = null
+      feedback.value = 'Chưa khớp rồi, bé thử ghép lại nhé!'
+    }
+
+    try {
+      if (!(await playAnswerSound(isMatch))) {
+        audioNotice.value = 'Thiết bị này chưa hỗ trợ âm báo.'
+      }
+    } catch {
+      audioNotice.value = 'Không phát được âm báo. Bé hãy kiểm tra âm lượng thiết bị nhé!'
+    }
   }
 
-  try {
-    if (!(await playAnswerSound(isMatch))) {
-      audioNotice.value = 'Thiết bị này chưa hỗ trợ âm báo.'
-    }
-  } catch {
-    audioNotice.value = 'Không phát được âm báo. Bé hãy kiểm tra âm lượng thiết bị nhé!'
-  }
+  speakWord(image)
 }
 
 function startNextRound() {
