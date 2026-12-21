@@ -37,6 +37,11 @@ const routes = [
     component: () => import('../views/SentenceBuilderView.vue')
   },
   {
+    path: '/ai-learning',
+    name: 'AiLearning',
+    component: () => import('../views/AiLearningView.vue')
+  },
+  {
     path: '/review',
     name: 'Review',
     component: () => import('../views/ReviewView.vue')

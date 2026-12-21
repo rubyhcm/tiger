@@ -16,7 +16,11 @@ import {
   speakText,
   stopSpeaking,
 } from '../utils/speech'
-import { getPronunciationFeedback, transcribeAudio } from '../services/openrouter'
+import {
+  explainPronunciationMistake,
+  getPronunciationFeedback,
+  transcribeAudio,
+} from '../services/openrouter'
 
 const route = useRoute()
 const { state, addAttempt } = useProgress()
@@ -58,6 +62,9 @@ const busy = ref(false)
 const errorMessage = ref('')
 const serviceNotice = ref('')
 const speechNotice = ref('')
+const mistakeExplanation = ref('')
+const mistakeExplanationError = ref('')
+const explanationBusy = ref(false)
 const canSpeakScore = computed(isSpeechSynthesisAvailable)
 
 watch(selectedCategory, () => {
@@ -137,6 +144,25 @@ function tryAgain() {
   clearRecording()
   errorMessage.value = ''
   serviceNotice.value = ''
+  mistakeExplanation.value = ''
+  mistakeExplanationError.value = ''
+}
+
+async function explainMistake() {
+  if (!result.value || result.value.correct || explanationBusy.value) return
+  explanationBusy.value = true
+  mistakeExplanationError.value = ''
+  try {
+    mistakeExplanation.value = await explainPronunciationMistake(
+      selectedWord.value.word,
+      result.value.transcription,
+      selectedWord.value.translation,
+    )
+  } catch (error) {
+    mistakeExplanationError.value = error.message || 'Chưa lấy được lời giải thích. Bé thử lại nhé!'
+  } finally {
+    explanationBusy.value = false
+  }
 }
 
 function selectWord(wordId) {
@@ -334,6 +360,18 @@ onBeforeUnmount(() => {
           </div>
           <p class="score-caption">Điểm phát âm: {{ scoreOutOfTen }}/10 · Thưởng {{ result.correct ? '+10' : '+2' }} điểm</p>
           <p class="feedback-copy">{{ result.feedback }}</p>
+          <div v-if="!result.correct" class="mistake-explanation">
+            <button
+              class="button button-secondary"
+              type="button"
+              :disabled="explanationBusy"
+              @click="explainMistake"
+            >{{ explanationBusy ? 'Gia sư đang nghĩ…' : '💡 AI giải thích và gợi ý' }}</button>
+            <p v-if="mistakeExplanation" class="feedback-copy">{{ mistakeExplanation }}</p>
+            <p v-if="mistakeExplanationError" class="message message-error" role="alert">
+              {{ mistakeExplanationError }}
+            </p>
+          </div>
           <p v-if="serviceNotice" class="message message-warning" role="status">{{ serviceNotice }}</p>
           <p v-if="speechNotice" class="message message-warning" role="status">{{ speechNotice }}</p>
           <div class="result-actions">

@@ -40,6 +40,8 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 - Trò chơi ghép cặp cho bé nối bốn từ ngẫu nhiên với bốn hình minh họa tương ứng.
 - Truyện tranh song ngữ có lời đọc tiếng Anh, các trang minh họa và câu hỏi tương tác cuối truyện.
 - Trò chơi nghe câu tiếng Anh rồi sắp xếp các thẻ từ theo đúng thứ tự.
+- Góc học AI gồm gia sư hỏi đáp giới hạn trong nội dung học, lượt ôn từ cá nhân hóa, truyện tương tác theo chủ đề và góp ý khi luyện nói cả câu.
+- Khi bé nói sai trong phần luyện phát âm, có thể yêu cầu AI giải thích từ mẫu và gợi ý thử lại.
 - Lọc từ luyện nói theo nhóm chủ đề hoặc xem toàn bộ từ.
 - Danh sách ôn tập được nhóm theo chủ đề.
 - Tự đọc điểm phát âm trên thang 10 sau khi chấm; lời nhận xét vẫn hiển thị bằng chữ.
@@ -50,6 +52,8 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 - Tự đưa từ cần luyện vào danh sách ôn; gỡ sau hai lần đúng liên tiếp.
 - Điểm, tiến độ, huy hiệu và lịch sử lưu trong LocalStorage.
 - Xuất dữ liệu học thành tệp JSON tại trang thành tích.
+
+Các hoạt động AI chỉ gọi model khi bé gửi câu hỏi, tạo lượt ôn/truyện hoặc yêu cầu góp ý. Danh sách từ ôn tập và truyện theo cùng chủ đề được lưu trong bộ nhớ của phiên để tránh gọi lặp; câu hỏi tự do và lời nói của bé không được lưu vào bộ nhớ cache này. Lượt ôn chỉ gửi danh sách từ cùng số lần luyện/sai, không gửi tên hay lịch sử đầy đủ. Nếu model dùng hết token cho phần suy luận, ứng dụng tự thử lại một lần với giới hạn cao hơn và không hiển thị nội dung suy luận. Nếu gửi bản ghi âm để luyện câu, âm thanh được chuyển đến dịch vụ nhận dạng OpenRouter; ứng dụng không lưu bản ghi của hoạt động này. Không nhập thông tin cá nhân của trẻ vào gia sư AI.
 
 ## Lưu trữ
 

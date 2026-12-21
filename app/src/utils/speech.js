@@ -10,13 +10,9 @@ export function formatScoreAnnouncement(score) {
   return `Bé được ${score} trên 10 điểm.`
 }
 
-export function speakText(text, { lang = 'vi-VN', rate = 0.9, pitch = 1 } = {}) {
-  if (!text || !isSpeechSynthesisAvailable()) return false
-
-  const synthesis = window.speechSynthesis
-  synthesis.cancel()
+function createUtterance(text, { lang = 'vi-VN', rate = 0.9, pitch = 1 } = {}, synthesis) {
   const spokenText = removeEmoji(text)
-  if (!spokenText) return false
+  if (!spokenText) return null
 
   const utterance = new SpeechSynthesisUtterance(spokenText)
   utterance.lang = lang
@@ -27,7 +23,33 @@ export function speakText(text, { lang = 'vi-VN', rate = 0.9, pitch = 1 } = {}) 
     .getVoices()
     .find((candidate) => candidate.lang?.toLowerCase().startsWith(language))
   if (voice) utterance.voice = voice
+  return utterance
+}
+
+export function speakText(text, options = {}) {
+  if (!text || !isSpeechSynthesisAvailable()) return false
+
+  const synthesis = window.speechSynthesis
+  const utterance = createUtterance(text, options, synthesis)
+  if (!utterance) return false
+
+  synthesis.cancel()
   synthesis.speak(utterance)
+  return true
+}
+
+export function speakSequence(segments) {
+  if (!Array.isArray(segments) || !isSpeechSynthesisAvailable()) return false
+
+  const synthesis = window.speechSynthesis
+  const utterances = segments
+    .filter((segment) => segment?.text)
+    .map(({ text, ...options }) => createUtterance(text, options, synthesis))
+    .filter(Boolean)
+  if (!utterances.length) return false
+
+  synthesis.cancel()
+  utterances.forEach((utterance) => synthesis.speak(utterance))
   return true
 }
 

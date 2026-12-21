@@ -107,6 +107,14 @@ function shuffleCard() {
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>
+        <RouterLink class="side-card review-teaser ai-teaser" to="/ai-learning">
+          <span class="side-icon" aria-hidden="true">✨</span>
+          <span>
+            <strong>Góc học tập AI</strong>
+            <small>Hỏi gia sư, ôn từ và tạo truyện</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
         <RouterLink class="side-card review-teaser sentence-teaser" to="/sentence-builder">
           <span class="side-icon" aria-hidden="true">🧱</span>
           <span>
