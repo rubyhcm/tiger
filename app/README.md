@@ -36,7 +36,9 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 
 - Mỗi từ có biểu tượng riêng theo nghĩa, kèm phát âm bằng Web Speech API.
 - Trò chơi chọn hình hiển thị từ ngẫu nhiên kèm nghĩa tiếng Việt, bốn biểu tượng riêng biệt và âm báo đúng/sai.
+- Trò chơi nghe từ tiếng Anh rồi chọn hình tương ứng, có thể nghe lại và xem nghĩa sau khi trả lời.
 - Trò chơi ghép cặp cho bé nối bốn từ ngẫu nhiên với bốn hình minh họa tương ứng.
+- Truyện tranh song ngữ có lời đọc tiếng Anh, các trang minh họa và câu hỏi tương tác cuối truyện.
 - Lọc từ luyện nói theo nhóm chủ đề hoặc xem toàn bộ từ.
 - Danh sách ôn tập được nhóm theo chủ đề.
 - Tự đọc điểm phát âm trên thang 10 sau khi chấm; lời nhận xét vẫn hiển thị bằng chữ.

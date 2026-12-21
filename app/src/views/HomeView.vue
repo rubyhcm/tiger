@@ -83,11 +83,27 @@ function shuffleCard() {
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>
+        <RouterLink class="side-card review-teaser listen-teaser" to="/listen">
+          <span class="side-icon" aria-hidden="true">🔊</span>
+          <span>
+            <strong>Nghe rồi chọn hình</strong>
+            <small>Nghe từ và tìm hình đúng</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
         <RouterLink class="side-card review-teaser matching-teaser" to="/matching">
           <span class="side-icon" aria-hidden="true">🔗</span>
           <span>
             <strong>Trò chơi ghép cặp</strong>
             <small>Ghép bốn từ với hình tương ứng</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
+        <RouterLink class="side-card review-teaser stories-teaser" to="/stories">
+          <span class="side-icon" aria-hidden="true">📖</span>
+          <span>
+            <strong>Truyện tranh</strong>
+            <small>Nghe truyện và trả lời câu hỏi</small>
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>
