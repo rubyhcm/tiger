@@ -38,7 +38,7 @@ Các hoạt động chat dùng bộ định tuyến model miễn phí `openroute
 
 - Mỗi từ có biểu tượng riêng theo nghĩa, kèm phát âm bằng Web Speech API.
 - Trò chơi chọn hình hiển thị từ ngẫu nhiên kèm nghĩa tiếng Việt, bốn biểu tượng riêng biệt và âm báo đúng/sai.
-- Trò chơi nghe từ tiếng Anh rồi chọn hình tương ứng, có thể nghe lại và xem nghĩa sau khi trả lời.
+- Trò chơi nghe từ tiếng Anh rồi chọn hình tương ứng; chạm vào từng hình để nghe nghĩa tiếng Việt, và xem nghĩa đáp án sau khi trả lời.
 - Trò chơi ghép cặp cho bé nối bốn từ ngẫu nhiên với bốn hình minh họa tương ứng.
 - Truyện tranh song ngữ có lời đọc tiếng Anh, các trang minh họa và câu hỏi tương tác cuối truyện.
 - Trò chơi nghe câu tiếng Anh rồi sắp xếp các thẻ từ theo đúng thứ tự.

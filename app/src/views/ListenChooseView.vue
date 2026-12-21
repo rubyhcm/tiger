@@ -19,6 +19,8 @@ async function chooseImage(choice) {
   selectedChoiceId.value = choice.id
   const isAnswerCorrect = choice.id === question.value.target.id
   audioNotice.value = ''
+  const didSpeak = speakText(choice.translation, { lang: 'vi-VN', rate: 0.9 })
+  speechNotice.value = didSpeak ? '' : 'Thiết bị này chưa hỗ trợ đọc nghĩa tiếng Việt.'
   if (isAnswerCorrect) {
     correctAnswerCount.value += 1
     feedback.value = 'Đúng rồi! Bé nghe thật giỏi! 🎉'
@@ -58,7 +60,7 @@ onBeforeUnmount(stopSpeaking)
     <div class="page-heading">
       <p class="eyebrow">LUYỆN NGHE TIẾNG ANH</p>
       <h1>Nghe rồi chọn hình <span aria-hidden="true">🔊</span></h1>
-      <p class="intro-copy">Lắng nghe từ tiếng Anh, sau đó chọn hình có ý nghĩa phù hợp nhé!</p>
+      <p class="intro-copy">Lắng nghe từ tiếng Anh, rồi chạm vào một hình để nghe nghĩa tiếng Việt nhé!</p>
     </div>
 
     <article class="image-quiz-card listen-quiz-card">
