@@ -1,4 +1,4 @@
-function shuffle(items, random) {
+export function shuffleItems(items, random = Math.random) {
   const shuffledItems = [...items]
   for (let index = shuffledItems.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(random() * (index + 1))
@@ -21,7 +21,7 @@ export function createImageQuizQuestion(words, previousWordId, random = Math.ran
   const target = candidates[Math.floor(random() * candidates.length)]
   const distractors = new Map()
 
-  for (const word of shuffle(words, random)) {
+  for (const word of shuffleItems(words, random)) {
     if (word.id === target.id || word.emoji === target.emoji || distractors.has(word.emoji)) continue
     distractors.set(word.emoji, word)
     if (distractors.size === 3) break
@@ -33,6 +33,6 @@ export function createImageQuizQuestion(words, previousWordId, random = Math.ran
 
   return {
     target,
-    choices: shuffle([target, ...distractors.values()], random),
+    choices: shuffleItems([target, ...distractors.values()], random),
   }
 }

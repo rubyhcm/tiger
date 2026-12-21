@@ -83,6 +83,14 @@ function shuffleCard() {
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>
+        <RouterLink class="side-card review-teaser matching-teaser" to="/matching">
+          <span class="side-icon" aria-hidden="true">🔗</span>
+          <span>
+            <strong>Trò chơi ghép cặp</strong>
+            <small>Ghép bốn từ với hình tương ứng</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
         <RouterLink class="side-card review-teaser" to="/review">
           <span class="side-icon" aria-hidden="true">🌱</span>
           <span>

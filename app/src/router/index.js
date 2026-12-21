@@ -17,6 +17,11 @@ const routes = [
     component: () => import('../views/ImageQuizView.vue')
   },
   {
+    path: '/matching',
+    name: 'ImageMatching',
+    component: () => import('../views/ImageMatchingView.vue')
+  },
+  {
     path: '/review',
     name: 'Review',
     component: () => import('../views/ReviewView.vue')

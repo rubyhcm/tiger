@@ -9,6 +9,7 @@ const links = [
   { to: '/', name: 'Home', label: 'Trang chủ', icon: '🏡' },
   { to: '/practice', name: 'Practice', label: 'Luyện nói', icon: '🎤' },
   { to: '/quiz', name: 'ImageQuiz', label: 'Chọn hình', icon: '🧩' },
+  { to: '/matching', name: 'ImageMatching', label: 'Ghép cặp', icon: '🔗' },
   { to: '/review', name: 'Review', label: 'Ôn tập', icon: '🌟' },
   { to: '/stats', name: 'Stats', label: 'Thành tích', icon: '🏆' },
 ]
