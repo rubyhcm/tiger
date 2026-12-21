@@ -1,6 +1,6 @@
 # Bé học tiếng Anh vui vẻ
 
-Ứng dụng Vue 3 giúp bé học 20 từ vựng, luyện phát âm, ôn từ chưa đúng và theo dõi thành tích. Tiến độ được lưu cục bộ trên trình duyệt.
+Ứng dụng Vue 3 giúp bé học hơn 700 từ vựng được chia theo chủ đề, luyện phát âm, ôn từ chưa đúng và theo dõi thành tích. Tiến độ được lưu cục bộ trên trình duyệt.
 
 ## Chạy ứng dụng
 
@@ -34,7 +34,9 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 
 ## Tính năng hiện có
 
-- Thẻ từ vựng có phát âm bằng Web Speech API.
+- Mỗi từ có biểu tượng riêng theo nghĩa, kèm phát âm bằng Web Speech API.
+- Lọc từ luyện nói theo nhóm chủ đề hoặc xem toàn bộ từ.
+- Danh sách ôn tập được nhóm theo chủ đề.
 - Tự đọc điểm phát âm trên thang 10 sau khi chấm; lời nhận xét vẫn hiển thị bằng chữ.
 - Màn hình luyện nói có thể chuyển từ trước/sau hoặc chọn trực tiếp từ trong danh sách.
 - Ghi âm tối đa 10 giây và nghe lại bản ghi.

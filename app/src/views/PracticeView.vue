@@ -1,8 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AudioRecorder from '../components/AudioRecorder.vue'
-import { vocabulary } from '../data/vocabulary'
+import { vocabulary, vocabularyCategories } from '../data/vocabulary'
 import { useProgress } from '../composables/useProgress'
 import {
   formatScoreOnTen,
@@ -20,11 +20,22 @@ import { getPronunciationFeedback, transcribeAudio } from '../services/openroute
 const route = useRoute()
 const { state, addAttempt } = useProgress()
 const isReviewMode = computed(() => route.query.mode === 'review')
-const availableWords = computed(() => {
-  if (!isReviewMode.value) return vocabulary
-  const reviewIds = new Set(state.value.reviewList.map((item) => item.wordId))
-  return vocabulary.filter((word) => reviewIds.has(word.id))
+const reviewWordIds = computed(() => new Set(state.value.reviewList.map((item) => item.wordId)))
+const baseWords = computed(() =>
+  isReviewMode.value
+    ? vocabulary.filter((word) => reviewWordIds.value.has(word.id))
+    : vocabulary,
+)
+const categoryOptions = computed(() => {
+  const categories = new Set(baseWords.value.map((word) => word.category))
+  return vocabularyCategories.filter((category) => categories.has(category))
 })
+const selectedCategory = ref('')
+const availableWords = computed(() =>
+  selectedCategory.value
+    ? baseWords.value.filter((word) => word.category === selectedCategory.value)
+    : baseWords.value,
+)
 const selectedIndex = ref(0)
 const startingWordId = Number(route.query.wordId)
 if (startingWordId) {
@@ -51,6 +62,17 @@ const errorMessage = ref('')
 const serviceNotice = ref('')
 const speechNotice = ref('')
 const canSpeakScore = computed(isSpeechSynthesisAvailable)
+
+watch(selectedCategory, () => {
+  const currentIndex = availableWords.value.findIndex((word) => word.id === selectedWordId.value)
+  if (currentIndex >= 0) {
+    selectedIndex.value = currentIndex
+    return
+  }
+  selectedIndex.value = 0
+  selectedWordId.value = availableWords.value[0]?.id
+  tryAgain()
+})
 
 function onRecording(blob) {
   stopSpeaking()
@@ -195,6 +217,15 @@ onBeforeUnmount(() => {
         <div class="practice-word-top">
           <span class="soft-pill">{{ progressPosition }} / {{ progressTotal }}</span>
           <span class="soft-pill">{{ selectedWord.category }}</span>
+        </div>
+        <div class="category-picker">
+          <label for="practice-category-select">Chọn nhóm từ</label>
+          <select id="practice-category-select" v-model="selectedCategory">
+            <option value="">Tất cả nhóm · {{ baseWords.length }} từ</option>
+            <option v-for="category in categoryOptions" :key="category" :value="category">
+              {{ category }}
+            </option>
+          </select>
         </div>
         <div class="practice-word-content">
           <span class="practice-emoji" aria-hidden="true">{{ selectedWord.emoji }}</span>
