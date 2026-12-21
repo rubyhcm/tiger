@@ -1,19 +1,31 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import CategoryPicker from '../components/CategoryPicker.vue'
 import FlashCard from '../components/FlashCard.vue'
-import { vocabulary } from '../data/vocabulary'
+import { vocabulary, vocabularyCategories } from '../data/vocabulary'
 import { useProgress } from '../composables/useProgress'
 
 const { state, learnedWordCount } = useProgress()
 const cardIndex = ref(0)
-const word = computed(() => vocabulary[cardIndex.value])
+const selectedCategory = ref('')
+const availableWords = computed(() =>
+  selectedCategory.value
+    ? vocabulary.filter((word) => word.category === selectedCategory.value)
+    : vocabulary,
+)
+const word = computed(() => availableWords.value[cardIndex.value])
+
+watch(selectedCategory, () => {
+  cardIndex.value = 0
+})
 
 function moveCard(direction) {
-  cardIndex.value = (cardIndex.value + direction + vocabulary.length) % vocabulary.length
+  const total = availableWords.value.length
+  cardIndex.value = (cardIndex.value + direction + total) % total
 }
 
 function shuffleCard() {
-  cardIndex.value = Math.floor(Math.random() * vocabulary.length)
+  cardIndex.value = Math.floor(Math.random() * availableWords.value.length)
 }
 </script>
 
@@ -39,10 +51,16 @@ function shuffleCard() {
           </div>
           <span class="soft-pill">{{ learnedWordCount }} / {{ vocabulary.length }} từ đã học</span>
         </div>
+        <CategoryPicker
+          v-model="selectedCategory"
+          :words="vocabulary"
+          :categories="vocabularyCategories"
+          label="Chọn nhóm từ"
+        />
         <FlashCard
           :word="word"
           :index="cardIndex"
-          :total="vocabulary.length"
+          :total="availableWords.length"
           @previous="moveCard(-1)"
           @next="moveCard(1)"
           @shuffle="shuffleCard"

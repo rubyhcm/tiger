@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AudioRecorder from '../components/AudioRecorder.vue'
+import CategoryPicker from '../components/CategoryPicker.vue'
 import { vocabulary, vocabularyCategories } from '../data/vocabulary'
 import { useProgress } from '../composables/useProgress'
 import {
@@ -26,10 +27,6 @@ const baseWords = computed(() =>
     ? vocabulary.filter((word) => reviewWordIds.value.has(word.id))
     : vocabulary,
 )
-const categoryOptions = computed(() => {
-  const categories = new Set(baseWords.value.map((word) => word.category))
-  return vocabularyCategories.filter((category) => categories.has(category))
-})
 const selectedCategory = ref('')
 const availableWords = computed(() =>
   selectedCategory.value
@@ -218,15 +215,12 @@ onBeforeUnmount(() => {
           <span class="soft-pill">{{ progressPosition }} / {{ progressTotal }}</span>
           <span class="soft-pill">{{ selectedWord.category }}</span>
         </div>
-        <div class="category-picker">
-          <label for="practice-category-select">Chọn nhóm từ</label>
-          <select id="practice-category-select" v-model="selectedCategory">
-            <option value="">Tất cả nhóm · {{ baseWords.length }} từ</option>
-            <option v-for="category in categoryOptions" :key="category" :value="category">
-              {{ category }}
-            </option>
-          </select>
-        </div>
+        <CategoryPicker
+          v-model="selectedCategory"
+          :words="baseWords"
+          :categories="vocabularyCategories"
+          label="Chọn nhóm từ"
+        />
         <div class="practice-word-content">
           <span class="practice-emoji" aria-hidden="true">{{ selectedWord.emoji }}</span>
           <h2>{{ selectedWord.word }}</h2>
