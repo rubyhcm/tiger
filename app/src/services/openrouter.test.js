@@ -4,7 +4,10 @@ import {
   parseAdaptiveWordIds,
   parseJsonObject,
   getCompletionRetry,
+  parseAiVocabularyQuiz,
+  parseAiSpeakingSentence,
   normalizeCompletionError,
+  parseRoleplayTurn,
   readCompletionContent,
   validateAiStory,
 } from './openrouter.js'
@@ -27,6 +30,13 @@ test('completion parser never treats private reasoning as the user-facing answer
     maxTokens: 8192,
     parameters: {},
   })
+  assert.deepEqual(
+    getCompletionRetry(
+      { finishReason: 'length', model: 'liquid/lfm-3-1.7b:free' },
+      2048,
+    ),
+    { model: 'liquid/lfm-3-1.7b:free', maxTokens: 8192, parameters: {} },
+  )
 })
 
 test('truncated responses from other models retry through the free model router', () => {
@@ -68,6 +78,122 @@ test('adaptive quiz rejects duplicate, unknown, and incomplete selections', () =
   assert.throws(() => parseAdaptiveWordIds('{"wordIds":[1,1,2,3,4]}', [1, 2, 3, 4, 5]))
   assert.throws(() => parseAdaptiveWordIds('{"wordIds":[1,2,3,4,99]}', [1, 2, 3, 4, 5]))
   assert.throws(() => parseAdaptiveWordIds('{"wordIds":[1,2]}', [1, 2, 3, 4, 5]))
+})
+
+test('AI vocabulary quiz accepts five unique supplied words with Vietnamese clues', () => {
+  const candidates = [
+    { id: 1, word: 'cat', translation: 'con mèo' },
+    { id: 2, word: 'dog', translation: 'con chó' },
+    { id: 3, word: 'bird', translation: 'con chim' },
+    { id: 4, word: 'fish', translation: 'con cá' },
+    { id: 5, word: 'rabbit', translation: 'con thỏ' },
+  ]
+  const content = JSON.stringify({
+    questions: candidates.map((word) => ({
+      wordId: word.id,
+      english: 'I see a ____ near the tall tree.',
+      translation: 'Tôi nhìn thấy một con vật ở ngoài trời.',
+    })),
+  })
+
+  const quiz = parseAiVocabularyQuiz(content, candidates, 'fill')
+  assert.equal(quiz.length, 5)
+  assert.equal(quiz[0].target.word, 'cat')
+})
+
+test('AI fill quiz converts the target word in a model sentence into a blank', () => {
+  const candidates = [
+    { id: 1, word: 'cat', translation: 'con mèo' },
+    { id: 2, word: 'dog', translation: 'con chó' },
+    { id: 3, word: 'bird', translation: 'con chim' },
+    { id: 4, word: 'fish', translation: 'con cá' },
+    { id: 5, word: 'rabbit', translation: 'con thỏ' },
+  ]
+  const content = JSON.stringify({
+    questions: candidates.map((word) => ({
+      wordId: word.id,
+      english: `I see a ${word.word} near the tree.`,
+      translation: 'Tôi nhìn thấy một con vật gần cái cây.',
+    })),
+  })
+
+  const quiz = parseAiVocabularyQuiz(content, candidates, 'fill')
+  assert.equal(quiz[0].english, 'I see a ____ near the tree.')
+})
+
+test('AI vocabulary quiz rejects leaked answers, duplicate IDs, and missing translations', () => {
+  const candidates = [
+    { id: 1, word: 'cat', translation: 'con mèo' },
+    { id: 2, word: 'dog', translation: 'con chó' },
+    { id: 3, word: 'bird', translation: 'con chim' },
+    { id: 4, word: 'fish', translation: 'con cá' },
+    { id: 5, word: 'rabbit', translation: 'con thỏ' },
+  ]
+  const questions = candidates.map(({ id }) => ({
+    wordId: id,
+    english: 'I see a ____ outside.',
+    translation: 'Tôi nhìn thấy một con vật ở ngoài trời.',
+  }))
+
+  assert.throws(
+    () =>
+      parseAiVocabularyQuiz(
+        JSON.stringify({ questions: [{ ...questions[0], english: 'I see a ____ (cat) outside.' }, ...questions.slice(1)] }),
+        candidates,
+        'fill',
+      ),
+    /chưa đúng định dạng/,
+  )
+  assert.throws(
+    () =>
+      parseAiVocabularyQuiz(
+        JSON.stringify({ questions: [{ ...questions[0], english: 'The ball is blue.' }, ...questions.slice(1)] }),
+        candidates,
+        'fill',
+      ),
+    /Câu điền từ AI chưa đúng định dạng/,
+  )
+  assert.throws(
+    () => parseAiVocabularyQuiz(JSON.stringify({ questions: [questions[0], ...questions.slice(0, 4)] }), candidates, 'fill'),
+  )
+  assert.throws(
+    () =>
+      parseAiVocabularyQuiz(
+        JSON.stringify({ questions: questions.map((question, index) => index ? question : { ...question, translation: 'I see an animal.' }) }),
+        candidates,
+        'fill',
+      ),
+  )
+})
+
+test('roleplay parser requires short bilingual lines and two suggested replies', () => {
+  const turn = {
+    english: 'What would you like?',
+    translation: 'Bé muốn uống gì?',
+    suggestedReplies: [
+      { english: 'I want some juice, please.', translation: 'Làm ơn cho cháu nước ép.' },
+      { english: 'I want some milk, please.', translation: 'Làm ơn cho cháu sữa.' },
+    ],
+  }
+  assert.deepEqual(parseRoleplayTurn(JSON.stringify(turn)), turn)
+  assert.throws(() => parseRoleplayTurn(JSON.stringify({ ...turn, translation: 'What would you like?' })))
+  assert.throws(() => parseRoleplayTurn(JSON.stringify({ ...turn, suggestedReplies: turn.suggestedReplies.slice(0, 1) })))
+})
+
+test('AI speaking sentence parser accepts a short bilingual sentence and rejects repeats', () => {
+  const response = JSON.stringify({
+    english: 'The cat is happy!',
+    translation: 'Con mèo đang vui vẻ.',
+  })
+
+  assert.deepEqual(parseAiSpeakingSentence(response), {
+    english: 'The cat is happy!',
+    translation: 'Con mèo đang vui vẻ.',
+  })
+  assert.throws(
+    () => parseAiSpeakingSentence(response, ['The cat is happy.']),
+    /đã dùng/,
+  )
 })
 
 test('AI story validator requires four bilingual scenes and exactly one correct answer', () => {

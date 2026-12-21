@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import AudioRecorder from '../components/AudioRecorder.vue'
 import { useProgress } from '../composables/useProgress'
-import { sentences } from '../data/sentences'
-import { vocabulary } from '../data/vocabulary'
+import { vocabulary, vocabularyCategories } from '../data/vocabulary'
 import {
   askEnglishTutor,
+  createVocabularyQuiz,
   createInteractiveStory,
+  generateAiSpeakingSentence,
+  getRoleplayTurn,
   getAdaptiveQuizWordIds,
   getSpeakingFeedback,
   transcribeAudio,
@@ -18,6 +20,8 @@ import { speakSequence, speakText, stopSpeaking } from '../utils/speech'
 const tools = [
   { id: 'tutor', label: 'Hỏi gia sư', icon: '💬' },
   { id: 'quiz', label: 'Ôn tập AI', icon: '🧠' },
+  { id: 'roleplay', label: 'Đóng vai', icon: '🎭' },
+  { id: 'word-quiz', label: 'Đố từ AI', icon: '🧩' },
   { id: 'story', label: 'Truyện AI', icon: '📖' },
   { id: 'speaking', label: 'Luyện nói câu', icon: '🎤' },
 ]
@@ -161,6 +165,142 @@ function speakAdaptiveQuestion() {
   quizSpeechNotice.value = didSpeak ? '' : 'Thiết bị này chưa hỗ trợ đọc câu hỏi thành tiếng.'
 }
 
+const roleplayScenarios = [
+  { id: 'cafe', title: 'Ở quán nước', role: 'người phục vụ', context: 'bé gọi một món uống' },
+  { id: 'park', title: 'Ở công viên', role: 'một người bạn', context: 'hai bạn chào hỏi và chơi cùng nhau' },
+  { id: 'zoo', title: 'Ở sở thú', role: 'người hướng dẫn', context: 'bé ngắm các con vật' },
+  { id: 'toy-shop', title: 'Ở cửa hàng đồ chơi', role: 'người bán hàng', context: 'bé hỏi về một món đồ chơi' },
+]
+const selectedRoleplayScenario = ref(roleplayScenarios[0])
+const roleplayStarted = ref(false)
+const roleplayMessages = ref([])
+const roleplayInput = ref('')
+const roleplaySuggestions = ref([])
+const roleplayBusy = ref(false)
+const roleplayError = ref('')
+const latestRoleplayReply = computed(
+  () => [...roleplayMessages.value].reverse().find((message) => message.role === 'assistant'),
+)
+
+async function startRoleplay() {
+  if (roleplayBusy.value) return
+  roleplayBusy.value = true
+  roleplayError.value = ''
+  roleplayMessages.value = []
+  roleplaySuggestions.value = []
+  try {
+    const turn = await getRoleplayTurn(selectedRoleplayScenario.value)
+    roleplayMessages.value = [{ role: 'assistant', ...turn }]
+    roleplaySuggestions.value = turn.suggestedReplies
+    roleplayStarted.value = true
+    speakText(turn.english, { lang: 'en-US', rate: 0.82 })
+  } catch (error) {
+    roleplayError.value = error.message || 'Chưa bắt đầu được hội thoại. Bé thử lại nhé!'
+  } finally {
+    roleplayBusy.value = false
+  }
+}
+
+async function sendRoleplayReply(text = roleplayInput.value, translation = '') {
+  const reply = text.trim()
+  if (!reply || roleplayBusy.value || reply.length > 120 || !roleplayStarted.value) return
+  roleplayBusy.value = true
+  roleplayError.value = ''
+  const childMessage = { role: 'user', english: reply, translation }
+  try {
+    const turn = await getRoleplayTurn(selectedRoleplayScenario.value, [
+      ...roleplayMessages.value,
+      childMessage,
+    ])
+    roleplayMessages.value = [...roleplayMessages.value, childMessage, { role: 'assistant', ...turn }].slice(-7)
+    roleplaySuggestions.value = turn.suggestedReplies
+    roleplayInput.value = ''
+    speakText(turn.english, { lang: 'en-US', rate: 0.82 })
+  } catch (error) {
+    roleplayError.value = error.message || 'Chưa gửi được câu trả lời. Bé thử lại nhé!'
+  } finally {
+    roleplayBusy.value = false
+  }
+}
+
+function chooseRoleplayScenario(scenario) {
+  selectedRoleplayScenario.value = scenario
+  roleplayStarted.value = false
+  roleplayMessages.value = []
+  roleplaySuggestions.value = []
+  roleplayInput.value = ''
+  roleplayError.value = ''
+}
+
+const wordQuizCategories = vocabularyCategories.filter(
+  (category) => vocabulary.filter((word) => word.category === category).length >= 5,
+)
+const selectedWordQuizCategory = ref(wordQuizCategories[0])
+const wordQuizMode = ref('riddle')
+const wordQuizCategoryWords = computed(() =>
+  vocabulary.filter((word) => word.category === selectedWordQuizCategory.value),
+)
+const wordQuizQuestions = ref([])
+const wordQuizIndex = ref(0)
+const selectedWordQuizOptionId = ref(null)
+const wordQuizBusy = ref(false)
+const wordQuizError = ref('')
+const wordQuizSoundNotice = ref('')
+const currentWordQuizQuestion = computed(() => wordQuizQuestions.value[wordQuizIndex.value])
+const wordQuizIsCorrect = computed(
+  () => currentWordQuizQuestion.value?.target.id === selectedWordQuizOptionId.value,
+)
+
+function addWordQuizOptions(question) {
+  const otherWords = shuffleItems(wordQuizCategoryWords.value.filter((word) => word.id !== question.target.id))
+  const choices = [question.target, ...otherWords.slice(0, 3)]
+  if (choices.length !== 4) throw new Error('Chủ đề này chưa có đủ từ để tạo lựa chọn.')
+  return { ...question, options: shuffleItems(choices) }
+}
+
+async function startWordQuiz() {
+  if (wordQuizBusy.value || wordQuizCategoryWords.value.length < 5) return
+  wordQuizBusy.value = true
+  wordQuizError.value = ''
+  try {
+    const candidates = shuffleItems(wordQuizCategoryWords.value).slice(0, 5)
+    const questions = await createVocabularyQuiz(candidates, wordQuizMode.value)
+    wordQuizQuestions.value = questions.map(addWordQuizOptions)
+    wordQuizIndex.value = 0
+    selectedWordQuizOptionId.value = null
+    wordQuizSoundNotice.value = ''
+  } catch (error) {
+    wordQuizError.value = error.message || 'Chưa tạo được bộ câu hỏi. Bé thử lại nhé!'
+  } finally {
+    wordQuizBusy.value = false
+  }
+}
+
+async function chooseWordQuizOption(word) {
+  if (!currentWordQuizQuestion.value || wordQuizIsCorrect.value) return
+  selectedWordQuizOptionId.value = word.id
+  wordQuizSoundNotice.value = ''
+  try {
+    if (!(await playAnswerSound(word.id === currentWordQuizQuestion.value.target.id))) {
+      wordQuizSoundNotice.value = 'Thiết bị này chưa hỗ trợ âm báo.'
+    }
+  } catch {
+    wordQuizSoundNotice.value = 'Không phát được âm báo. Bé kiểm tra âm lượng thiết bị nhé!'
+  }
+}
+
+function nextWordQuizQuestion() {
+  wordQuizIndex.value += 1
+  selectedWordQuizOptionId.value = null
+  wordQuizSoundNotice.value = ''
+}
+
+function replayWordQuiz() {
+  wordQuizIndex.value = 0
+  selectedWordQuizOptionId.value = null
+  wordQuizSoundNotice.value = ''
+}
+
 const storyTopics = [
   'động vật và tình bạn',
   'màu sắc và đồ chơi',
@@ -257,23 +397,46 @@ async function chooseStoryAnswer(option) {
   }
 }
 
-const currentSentence = ref(sentences[0])
+const currentSentence = ref(null)
+const usedSpeakingSentences = ref([])
+const sentenceGenerationBusy = ref(false)
+const sentenceGenerationError = ref('')
 const audioBlob = ref(null)
 const spokenTranscript = ref('')
 const speakingFeedback = ref(null)
 const speakingBusy = ref(false)
 const speakingError = ref('')
 
+async function generateNewSentence() {
+  if (sentenceGenerationBusy.value) return
+  sentenceGenerationBusy.value = true
+  sentenceGenerationError.value = ''
+  try {
+    const sentence = await generateAiSpeakingSentence(usedSpeakingSentences.value)
+    currentSentence.value = sentence
+    usedSpeakingSentences.value.push(sentence.english)
+    audioBlob.value = null
+    spokenTranscript.value = ''
+    speakingFeedback.value = null
+    speakingError.value = ''
+  } catch (error) {
+    sentenceGenerationError.value = error.message || 'Chưa tạo được câu luyện nói. Bé thử lại nhé!'
+  } finally {
+    sentenceGenerationBusy.value = false
+  }
+}
+
 function chooseNewSentence() {
-  const alternatives = sentences.filter((sentence) => sentence.id !== currentSentence.value.id)
-  currentSentence.value = alternatives[Math.floor(Math.random() * alternatives.length)]
-  audioBlob.value = null
-  spokenTranscript.value = ''
-  speakingFeedback.value = null
-  speakingError.value = ''
+  return generateNewSentence()
+}
+
+function selectTool(toolId) {
+  activeTool.value = toolId
+  if (toolId === 'speaking' && !currentSentence.value) void generateNewSentence()
 }
 
 function onSentenceRecording(blob) {
+  if (sentenceGenerationBusy.value) return
   audioBlob.value = blob
   spokenTranscript.value = ''
   speakingFeedback.value = null
@@ -281,7 +444,7 @@ function onSentenceRecording(blob) {
 }
 
 async function checkSpokenSentence() {
-  if (speakingBusy.value) return
+  if (speakingBusy.value || sentenceGenerationBusy.value || !currentSentence.value) return
   speakingBusy.value = true
   speakingError.value = ''
   speakingFeedback.value = null
@@ -320,7 +483,7 @@ onBeforeUnmount(stopSpeaking)
         :class="{ 'ai-tool-tab-active': activeTool === tool.id }"
         type="button"
         :aria-pressed="activeTool === tool.id"
-        @click="activeTool = tool.id"
+        @click="selectTool(tool.id)"
       >
         <span aria-hidden="true">{{ tool.icon }}</span>
         {{ tool.label }}
@@ -444,6 +607,178 @@ onBeforeUnmount(stopSpeaking)
       </div>
     </section>
 
+    <section v-else-if="activeTool === 'roleplay'" class="ai-panel" aria-label="Hội thoại nhập vai">
+      <div class="ai-panel-heading">
+        <div>
+          <p class="eyebrow">NÓI TIẾNG ANH TRONG TÌNH HUỐNG VUI</p>
+          <h2>Bé cùng AI đóng vai 🎭</h2>
+        </div>
+        <span class="ai-panel-illustration" aria-hidden="true">🗣️</span>
+      </div>
+      <p class="ai-description">Chọn một tình huống rồi trò chuyện bằng tiếng Anh. AI trả lời ngắn, có nghĩa tiếng Việt và gợi ý câu bé có thể nói.</p>
+      <div class="ai-topic-list" role="group" aria-label="Chọn tình huống hội thoại">
+        <button
+          v-for="scenario in roleplayScenarios"
+          :key="scenario.id"
+          class="ai-topic-button"
+          :class="{ 'ai-topic-button-active': selectedRoleplayScenario.id === scenario.id }"
+          type="button"
+          :aria-pressed="selectedRoleplayScenario.id === scenario.id"
+          :disabled="roleplayBusy"
+          @click="chooseRoleplayScenario(scenario)"
+        >{{ scenario.title }}</button>
+      </div>
+      <template v-if="!roleplayStarted">
+        <p class="ai-privacy-note">Không chia sẻ tên thật, địa chỉ, trường học hoặc thông tin riêng tư khi trò chuyện.</p>
+        <button class="button button-primary" type="button" :disabled="roleplayBusy" @click="startRoleplay">
+          {{ roleplayBusy ? 'Đang chuẩn bị…' : 'Bắt đầu trò chuyện ✨' }}
+        </button>
+      </template>
+      <template v-else>
+        <div class="tutor-messages roleplay-messages" aria-live="polite">
+          <article
+            v-for="(message, index) in roleplayMessages"
+            :key="index"
+            class="tutor-message"
+            :class="`tutor-message-${message.role}`"
+          >
+            <strong>{{ message.role === 'assistant' ? 'Bạn mới' : 'Bé' }}</strong>
+            <p>{{ message.english }}</p>
+            <p v-if="message.translation" class="roleplay-translation">{{ message.translation }}</p>
+          </article>
+          <p v-if="roleplayBusy" class="ai-loading" role="status">Bạn mới đang nghĩ câu trả lời…</p>
+        </div>
+        <div v-if="latestRoleplayReply" class="roleplay-suggestions">
+          <p class="roleplay-label">Bé có thể trả lời:</p>
+          <button
+            v-for="suggestion in roleplaySuggestions"
+            :key="suggestion.english"
+            class="ai-topic-button"
+            type="button"
+            :disabled="roleplayBusy"
+            @click="sendRoleplayReply(suggestion.english, suggestion.translation)"
+          >
+            {{ suggestion.english }} <small>— {{ suggestion.translation }}</small>
+          </button>
+          <button
+            class="button button-sound ai-quiz-speak"
+            type="button"
+            @click="speakText(latestRoleplayReply.english, { lang: 'en-US', rate: 0.82 })"
+          >🔊 Nghe câu tiếng Anh</button>
+        </div>
+        <form class="ai-form" @submit.prevent="sendRoleplayReply()">
+          <label for="ai-roleplay-reply">Hoặc bé tự gõ câu trả lời</label>
+          <textarea
+            id="ai-roleplay-reply"
+            v-model="roleplayInput"
+            maxlength="120"
+            rows="2"
+            placeholder="Ví dụ: I want some juice, please."
+            :disabled="roleplayBusy"
+          />
+          <div class="ai-form-footer">
+            <small>{{ roleplayInput.length }}/120</small>
+            <button class="button button-primary" type="submit" :disabled="roleplayBusy || !roleplayInput.trim()">
+              {{ roleplayBusy ? 'Đang trò chuyện…' : 'Gửi câu trả lời →' }}
+            </button>
+          </div>
+        </form>
+        <button class="button button-quiet" type="button" :disabled="roleplayBusy" @click="chooseRoleplayScenario(selectedRoleplayScenario)">
+          Chọn tình huống khác
+        </button>
+      </template>
+      <p v-if="roleplayError" class="message message-error" role="alert">{{ roleplayError }}</p>
+    </section>
+
+    <section v-else-if="activeTool === 'word-quiz'" class="ai-panel" aria-label="Đố từ vựng AI">
+      <div class="ai-panel-heading">
+        <div>
+          <p class="eyebrow">5 CÂU HỎI ĐƯỢC TẠO CÙNG LÚC</p>
+          <h2>Đố vui từ vựng AI 🧩</h2>
+        </div>
+        <span class="ai-panel-illustration" aria-hidden="true">💡</span>
+      </div>
+      <p class="ai-description">Chọn chủ đề và kiểu chơi. AI tạo câu đố bằng từ vựng trong bài học; bé chọn đáp án ngay trên thiết bị.</p>
+      <div class="ai-quiz-settings">
+        <label for="ai-word-quiz-category">Chủ đề từ vựng</label>
+        <select id="ai-word-quiz-category" v-model="selectedWordQuizCategory" :disabled="wordQuizBusy">
+          <option v-for="category in wordQuizCategories" :key="category" :value="category">{{ category }}</option>
+        </select>
+        <div class="ai-topic-list" role="group" aria-label="Chọn kiểu câu hỏi">
+          <button
+            class="ai-topic-button"
+            :class="{ 'ai-topic-button-active': wordQuizMode === 'riddle' }"
+            type="button"
+            :aria-pressed="wordQuizMode === 'riddle'"
+            :disabled="wordQuizBusy"
+            @click="wordQuizMode = 'riddle'"
+          >Câu đố bí ẩn 🔎</button>
+          <button
+            class="ai-topic-button"
+            :class="{ 'ai-topic-button-active': wordQuizMode === 'fill' }"
+            type="button"
+            :aria-pressed="wordQuizMode === 'fill'"
+            :disabled="wordQuizBusy"
+            @click="wordQuizMode = 'fill'"
+          >Điền từ còn thiếu ✏️</button>
+        </div>
+        <p v-if="wordQuizCategoryWords.length < 5" class="message message-warning">
+          Chủ đề này chưa có đủ 5 từ. Hãy chọn chủ đề khác nhé!
+        </p>
+        <button
+          class="button button-primary"
+          type="button"
+          :disabled="wordQuizBusy || wordQuizCategoryWords.length < 5"
+          @click="startWordQuiz"
+        >{{ wordQuizBusy ? 'Đang tạo câu hỏi…' : wordQuizQuestions.length ? 'Tạo bộ câu hỏi mới ✨' : 'Tạo 5 câu hỏi ✨' }}</button>
+      </div>
+      <p v-if="wordQuizBusy" class="ai-loading" role="status">AI đang nghĩ ra 5 câu hỏi vui…</p>
+      <p v-if="wordQuizError" class="message message-error" role="alert">{{ wordQuizError }}</p>
+      <div v-if="currentWordQuizQuestion" class="adaptive-quiz word-quiz">
+        <div class="adaptive-quiz-top">
+          <span class="soft-pill">Câu {{ wordQuizIndex + 1 }} / {{ wordQuizQuestions.length }}</span>
+          <span class="soft-pill">{{ currentWordQuizQuestion.target.category }}</span>
+        </div>
+        <h3 class="word-quiz-question">{{ currentWordQuizQuestion.english }}</h3>
+        <p class="ai-quiz-translation">{{ currentWordQuizQuestion.translation }}</p>
+        <div class="ai-quiz-options word-quiz-options" role="group" aria-label="Chọn từ vựng">
+          <button
+            v-for="option in currentWordQuizQuestion.options"
+            :key="option.id"
+            class="ai-quiz-option word-quiz-option"
+            :class="{
+              'ai-quiz-option-correct': selectedWordQuizOptionId === option.id && wordQuizIsCorrect,
+              'ai-quiz-option-wrong': selectedWordQuizOptionId === option.id && !wordQuizIsCorrect,
+            }"
+            type="button"
+            :aria-pressed="selectedWordQuizOptionId === option.id"
+            :disabled="wordQuizIsCorrect || wordQuizBusy"
+            @click="chooseWordQuizOption(option)"
+          >
+            <span aria-hidden="true">{{ option.emoji }}</span>
+            <strong>{{ option.word }}</strong>
+          </button>
+        </div>
+        <div class="ai-quiz-feedback" aria-live="polite" role="status">
+          <p v-if="wordQuizIsCorrect" class="ai-success">
+            Đúng rồi! {{ currentWordQuizQuestion.target.word }} nghĩa là {{ currentWordQuizQuestion.target.translation }} 🎉
+          </p>
+          <p v-else-if="selectedWordQuizOptionId" class="ai-try-again">Chưa đúng, bé thử chọn từ khác nhé!</p>
+          <p v-if="wordQuizSoundNotice" class="message message-warning">{{ wordQuizSoundNotice }}</p>
+          <button
+            v-if="wordQuizIsCorrect"
+            class="button button-primary"
+            type="button"
+            @click="nextWordQuizQuestion"
+          >{{ wordQuizIndex < wordQuizQuestions.length - 1 ? 'Câu tiếp theo →' : 'Hoàn thành 🎉' }}</button>
+        </div>
+      </div>
+      <div v-else-if="wordQuizQuestions.length" class="ai-quiz-complete" role="status">
+        <p>Bé đã hoàn thành cả 5 câu hỏi! Giỏi lắm! 🌟</p>
+        <button class="button button-quiet" type="button" @click="replayWordQuiz">Chơi lại bộ này ↻</button>
+      </div>
+    </section>
+
     <section v-else-if="activeTool === 'story'" class="ai-panel" aria-label="Truyện tương tác AI">
       <div class="ai-panel-heading">
         <div>
@@ -538,38 +873,57 @@ onBeforeUnmount(stopSpeaking)
         </div>
         <span class="ai-panel-illustration" aria-hidden="true">🦜</span>
       </div>
-      <div class="ai-sentence-card">
-        <p class="ai-sentence-english">{{ currentSentence.english }}</p>
-        <p class="ai-sentence-translation">{{ currentSentence.translation }}</p>
-        <div class="ai-sentence-actions">
-          <button
-            class="button button-sound"
-            type="button"
-            @click="speakText(currentSentence.english, { lang: 'en-US', rate: 0.8 })"
-          >🔊 Nghe câu mẫu</button>
-          <button class="button button-quiet" type="button" @click="chooseNewSentence">Đổi câu khác ↻</button>
+      <p v-if="sentenceGenerationBusy" class="ai-loading" role="status">AI đang tạo một câu mới cho bé…</p>
+      <p v-if="sentenceGenerationError" class="message message-error" role="alert">{{ sentenceGenerationError }}</p>
+      <button
+        v-if="!currentSentence && !sentenceGenerationBusy"
+        class="button button-primary"
+        type="button"
+        @click="generateNewSentence"
+      >Tạo câu luyện nói ✨</button>
+      <template v-if="currentSentence">
+        <div class="ai-sentence-card">
+          <p class="ai-sentence-english">{{ currentSentence.english }}</p>
+          <p class="ai-sentence-translation">{{ currentSentence.translation }}</p>
+          <div class="ai-sentence-actions">
+            <button
+              class="button button-sound"
+              type="button"
+              @click="speakText(currentSentence.english, { lang: 'en-US', rate: 0.8 })"
+            >🔊 Nghe câu mẫu</button>
+            <button
+              class="button button-quiet"
+              type="button"
+              :disabled="sentenceGenerationBusy"
+              @click="chooseNewSentence"
+            >{{ sentenceGenerationBusy ? 'Đang tạo câu…' : 'Câu AI khác ↻' }}</button>
+          </div>
         </div>
-      </div>
-      <AudioRecorder @recorded="onSentenceRecording" @error="speakingError = $event" />
-      <div class="ai-form">
-        <label for="ai-spoken-sentence">Hoặc người lớn nhập câu bé vừa nói</label>
-        <input
-          id="ai-spoken-sentence"
-          v-model="spokenTranscript"
-          type="text"
-          maxlength="180"
-          autocomplete="off"
-          placeholder="Ví dụ: The cat is happy."
-          :disabled="speakingBusy"
-        >
-        <button
-          class="button button-primary"
-          type="button"
-          :disabled="speakingBusy"
-          @click="checkSpokenSentence"
-        >{{ speakingBusy ? 'Đang kiểm tra…' : 'Nhận góp ý từ AI ✨' }}</button>
-      </div>
-      <p class="ai-privacy-note">Nếu gửi bản ghi, âm thanh được dùng để nhận dạng câu. AI chỉ góp ý từ phần văn bản máy nghe được, không chấm giọng hay âm sắc.</p>
+        <AudioRecorder
+          v-if="!sentenceGenerationBusy"
+          @recorded="onSentenceRecording"
+          @error="speakingError = $event"
+        />
+        <div class="ai-form">
+          <label for="ai-spoken-sentence">Hoặc người lớn nhập câu bé vừa nói</label>
+          <input
+            id="ai-spoken-sentence"
+            v-model="spokenTranscript"
+            type="text"
+            maxlength="180"
+            autocomplete="off"
+            placeholder="Ví dụ: The cat is happy."
+            :disabled="speakingBusy || sentenceGenerationBusy"
+          >
+          <button
+            class="button button-primary"
+            type="button"
+            :disabled="speakingBusy || sentenceGenerationBusy"
+            @click="checkSpokenSentence"
+          >{{ speakingBusy ? 'Đang kiểm tra…' : 'Nhận góp ý từ AI ✨' }}</button>
+        </div>
+        <p class="ai-privacy-note">Câu luyện nói được AI tạo mới để hạn chế lặp lại. Nếu gửi bản ghi, âm thanh được dùng để nhận dạng câu; AI chỉ góp ý từ phần văn bản máy nghe được, không chấm giọng hay âm sắc.</p>
+      </template>
       <p v-if="speakingError" class="message message-error" role="alert">{{ speakingError }}</p>
       <section v-if="speakingFeedback" class="ai-speaking-result" aria-live="polite">
         <p class="ai-success">{{ speakingFeedback.praise }}</p>

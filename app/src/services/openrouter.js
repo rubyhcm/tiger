@@ -216,6 +216,214 @@ export function validateAiStory(story) {
   return story
 }
 
+export function parseAiVocabularyQuiz(content, candidates, mode) {
+  const payload = parseJsonObject(content)
+  if (!['riddle', 'fill'].includes(mode) || !Array.isArray(payload.questions) || payload.questions.length !== 5) {
+    throw new Error('AI chưa tạo đủ 5 câu hỏi hợp lệ. Bé thử tạo lại nhé!')
+  }
+
+  const wordsById = new Map(candidates.map((word) => [word.id, word]))
+  const seenIds = new Set()
+  const questions = payload.questions.map((question) => {
+    const wordId = Number(question.wordId)
+    const target = wordsById.get(wordId)
+    if (
+      !target ||
+      seenIds.has(wordId) ||
+      !isShortText(question.english, 180) ||
+      !isShortText(question.translation, 180) ||
+      !hasVietnameseDiacritics(question.translation)
+    ) {
+      throw new Error('AI tạo câu hỏi chưa đúng định dạng. Bé thử tạo lại nhé!')
+    }
+
+    let english = question.english.trim()
+    if (mode === 'fill') {
+      const escapedWord = target.word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+      const answerPattern = new RegExp(`\\b${escapedWord}\\b`, 'iu')
+      const blankCount = english.match(/_{3,}/gu)?.length ?? 0
+
+      if (blankCount === 0) {
+        const answerMatches = english.match(new RegExp(`\\b${escapedWord}\\b`, 'giu')) ?? []
+        if (answerMatches.length !== 1) {
+          throw new Error('Câu điền từ AI chưa đúng định dạng. Bé thử tạo lại nhé!')
+        }
+        english = english.replace(answerPattern, '____')
+      } else if (blankCount !== 1 || answerPattern.test(english)) {
+        throw new Error('Câu điền từ AI chưa đúng định dạng. Bé thử tạo lại nhé!')
+      }
+    }
+    seenIds.add(wordId)
+    return { target, english, translation: question.translation.trim() }
+  })
+
+  return questions
+}
+
+export function parseRoleplayTurn(content) {
+  const turn = parseJsonObject(content)
+  const valid =
+    isShortText(turn.english, 120) &&
+    isShortText(turn.translation, 160) &&
+    hasVietnameseDiacritics(turn.translation) &&
+    Array.isArray(turn.suggestedReplies) &&
+    turn.suggestedReplies.length === 2 &&
+    turn.suggestedReplies.every(
+      (reply) =>
+        isShortText(reply.english, 100) &&
+        isShortText(reply.translation, 140) &&
+        hasVietnameseDiacritics(reply.translation),
+    )
+
+  if (!valid) throw new Error('AI chưa tạo được câu hội thoại song ngữ. Bé thử lại nhé!')
+  return turn
+}
+
+function normalizeSpeakingSentence(sentence) {
+  return sentence
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+}
+
+class DuplicateAiSpeakingSentenceError extends Error {
+  constructor(sentence) {
+    super('AI vừa tạo lại câu đã dùng. Bé thử câu khác nhé!')
+    this.sentence = sentence
+  }
+}
+
+export function parseAiSpeakingSentence(content, usedSentences = []) {
+  const sentence = parseJsonObject(content)
+  const english = typeof sentence.english === 'string' ? sentence.english.trim() : ''
+  const translation = typeof sentence.translation === 'string' ? sentence.translation.trim() : ''
+  const wordCount = english ? english.split(/\s+/u).length : 0
+
+  if (
+    !isShortText(english, 120) ||
+    wordCount < 2 ||
+    wordCount > 14 ||
+    !isShortText(translation, 180) ||
+    !hasVietnameseDiacritics(translation)
+  ) {
+    throw new Error('AI chưa tạo được câu luyện nói song ngữ ngắn. Bé thử lại nhé!')
+  }
+
+  const normalizedSentence = normalizeSpeakingSentence(english)
+  if (
+    usedSentences.some(
+      (usedSentence) =>
+        typeof usedSentence === 'string' &&
+        normalizeSpeakingSentence(usedSentence) === normalizedSentence,
+    )
+  ) {
+    throw new DuplicateAiSpeakingSentenceError(english)
+  }
+
+  return { english, translation }
+}
+
+export async function generateAiSpeakingSentence(usedSentences = []) {
+  const seenSentences = Array.isArray(usedSentences)
+    ? usedSentences.filter((sentence) => typeof sentence === 'string' && sentence.trim())
+    : []
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const content = await requestCompletion(
+      [
+        {
+          role: 'system',
+          content:
+            'Tạo đúng một câu tiếng Anh thân thiện, vui vẻ, an toàn cho trẻ 4-8 tuổi. Câu có 2-14 từ, dễ nói thành tiếng. Trả duy nhất JSON {"english":"câu tiếng Anh","translation":"nghĩa tiếng Việt tự nhiên có dấu"}. Không thêm lời dẫn hoặc Markdown.',
+        },
+        {
+          role: 'user',
+          content: `Tạo câu mới, không lặp lại các câu đã dùng: ${JSON.stringify(seenSentences.slice(-30))}${attempt ? ' Hãy kiểm tra kỹ câu tiếng Anh và bản dịch trước khi trả lời.' : ''}`,
+        },
+      ],
+      {
+        maxTokens: 2048,
+        temperature: 0.75,
+        model: 'liquid/lfm-3-1.7b:free',
+        timeoutMs: 120_000,
+      },
+    )
+
+    try {
+      return parseAiSpeakingSentence(content, seenSentences)
+    } catch (error) {
+      if (attempt === 1) throw error
+      if (error instanceof DuplicateAiSpeakingSentenceError) seenSentences.push(error.sentence)
+    }
+  }
+
+  throw new Error('Chưa tạo được câu luyện nói mới. Bé thử lại nhé!')
+}
+
+export async function getRoleplayTurn(scenario, history = []) {
+  if (!scenario?.title || !scenario?.role || !scenario?.context) {
+    throw new Error('Hãy chọn một tình huống hội thoại trước nhé!')
+  }
+  const safeHistory = history
+    .filter((message) => ['assistant', 'user'].includes(message.role))
+    .slice(-6)
+    .map((message) => ({
+      role: message.role,
+      content: String(message.english ?? '').slice(0, 120),
+    }))
+
+  const content = await requestCompletion(
+    [
+      {
+        role: 'system',
+        content:
+          'Đóng vai hội thoại tiếng Anh an toàn, thân thiện cho trẻ 4-8 tuổi. Chỉ nói trong bối cảnh đã chọn; nếu bé hỏi chuyện khác, nhẹ nhàng quay lại trò chơi. Không hỏi tên thật, địa chỉ, trường học hoặc thông tin riêng tư. Mỗi lượt nói một câu tiếng Anh thật ngắn. Trả duy nhất JSON: {"english":"câu tiếng Anh","translation":"nghĩa tiếng Việt có dấu","suggestedReplies":[{"english":"câu bé có thể đáp","translation":"nghĩa tiếng Việt có dấu"},{"english":"câu bé có thể đáp","translation":"nghĩa tiếng Việt có dấu"}]}.',
+      },
+      {
+        role: 'user',
+        content: `Tình huống: ${scenario.title}. Vai của bạn: ${scenario.role}. Bối cảnh: ${scenario.context}. Hãy mở đầu hoặc trả lời câu gần nhất của bé.`,
+      },
+      ...safeHistory,
+    ],
+    { maxTokens: 512, temperature: 0.45, timeoutMs: 60_000 },
+  )
+  return parseRoleplayTurn(content)
+}
+
+export async function createVocabularyQuiz(candidates, mode) {
+  if (!Array.isArray(candidates) || candidates.length < 5) {
+    throw new Error('Chủ đề này chưa có đủ từ để tạo bộ câu hỏi.')
+  }
+  if (!['riddle', 'fill'].includes(mode)) throw new Error('Kiểu câu hỏi không hợp lệ.')
+
+  const wordList = JSON.stringify(
+    candidates.map(({ id, word, translation }) => [id, word, translation]),
+  )
+  const instruction =
+    mode === 'riddle'
+      ? 'Với mỗi từ, viết một câu đố tiếng Anh đơn giản làm gợi ý, không nêu đáp án; bản dịch tiếng Việt có dấu.'
+      : 'Với mỗi từ, viết một câu tiếng Anh đơn giản có dùng chính xác từ đó đúng một lần. Ứng dụng sẽ tự che từ đáp án; bản dịch tiếng Việt có dấu.'
+  const content = await requestCompletion(
+    [
+      {
+        role: 'system',
+        content: `${instruction} Tạo đúng một câu cho mỗi mục trong danh sách, dùng đủ 5 mục và giữ nguyên wordId. Mỗi câu ngắn, vui, phù hợp trẻ 4-8 tuổi. Chỉ trả JSON {"questions":[{"wordId":1,"english":"...","translation":"..."},{"wordId":2,"english":"...","translation":"..."},{"wordId":3,"english":"...","translation":"..."},{"wordId":4,"english":"...","translation":"..."},{"wordId":5,"english":"...","translation":"..."}]}. Không Markdown.`,
+      },
+      { role: 'user', content: wordList },
+    ],
+    {
+      maxTokens: 2048,
+      temperature: 0.35,
+      cache: true,
+      model: 'liquid/lfm-3-1.7b:free',
+      timeoutMs: 120_000,
+    },
+  )
+  return parseAiVocabularyQuiz(content, candidates, mode)
+}
+
 export async function transcribeAudio(audioBlob) {
   const key = requireApiKey()
   let lastError = 'Không thể nhận diện giọng nói.'

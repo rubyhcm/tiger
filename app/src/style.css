@@ -279,7 +279,7 @@ body {
 
 .app-shell { position: relative; }
 .topbar {
-  width: min(1200px, calc(100% - 40px));
+  width: min(1800px, calc(100% - 40px));
   min-height: 78px;
   margin: 15px auto 0;
   padding: 10px 14px;
@@ -305,6 +305,7 @@ body {
   padding: 12px 16px;
   border-radius: 16px;
   color: #697493;
+  white-space: nowrap;
   transition: transform .2s, background .2s, color .2s, box-shadow .2s;
 }
 .nav-link:hover { transform: translateY(-2px); background: #fff3df; color: #c26c37; }
@@ -1745,6 +1746,12 @@ body {
 }
 .ai-privacy-note { margin: 12px 0 0; }
 .ai-loading { margin: 10px 0; color: #e6d994; font-size: 13px; font-weight: 800; }
+.roleplay-messages { margin-top: 16px; }
+.roleplay-translation { color: #cbd4eb; }
+.roleplay-suggestions { display: grid; justify-items: start; gap: 8px; margin-bottom: 16px; }
+.roleplay-suggestions .ai-topic-button { text-align: left; }
+.roleplay-suggestions small { color: #cbd4eb; font-size: 11px; }
+.roleplay-label { margin: 0; color: #e5e9f8; font-size: 12px; font-weight: 900; }
 .ai-topic-list {
   display: flex;
   flex-wrap: wrap;
@@ -1767,6 +1774,25 @@ body {
   color: #fff1bd;
   background: #4a4b70;
 }
+.ai-quiz-settings {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  margin: 14px 0 18px;
+}
+.ai-quiz-settings > label { color: #e5e9f8; font-size: 12px; font-weight: 900; }
+.ai-quiz-settings select {
+  width: min(360px, 100%);
+  min-height: 43px;
+  padding: 9px 12px;
+  border: 1px solid #53638a;
+  border-radius: 12px;
+  color: #f7f8ff;
+  background: #182440;
+  font: inherit;
+  font-size: 13px;
+}
+.ai-quiz-settings .ai-topic-list { margin: 3px 0; }
 .adaptive-quiz {
   margin-top: 21px;
   padding: clamp(14px, 3vw, 22px);
@@ -1823,6 +1849,32 @@ body {
 .ai-quiz-feedback p { margin: 0; font-size: 14px; font-weight: 900; }
 .ai-success { color: #a4e7bb !important; }
 .ai-try-again { color: #f0c4a4; }
+.word-quiz-question {
+  margin: 20px 0 8px;
+  color: #fff;
+  font-size: clamp(18px, 4vw, 23px);
+  line-height: 1.5;
+}
+.word-quiz-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.word-quiz-option {
+  aspect-ratio: auto;
+  min-height: 110px;
+  gap: 5px;
+  padding: 10px;
+}
+.word-quiz-option strong { font-size: 14px; overflow-wrap: anywhere; }
+.ai-quiz-complete {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 21px;
+  padding: 22px;
+  border: 1px solid #4b6b68;
+  border-radius: 18px;
+  background: rgba(39, 78, 70, .4);
+  text-align: center;
+}
+.ai-quiz-complete p { margin: 0; color: #a4e7bb; font-size: 17px; font-weight: 900; }
 .ai-story-reader { overflow: hidden; border: 1px solid #44557e; border-radius: 19px; background: rgba(12, 21, 43, .48); }
 .ai-story-reader .story-reader-toolbar { padding: 14px 16px; }
 .ai-story-reader .story-reader-toolbar strong,
@@ -1902,14 +1954,27 @@ body {
 .ai-tool-tab:focus-visible,
 .ai-topic-button:focus-visible,
 .ai-quiz-option:focus-visible,
-.ai-story-option:focus-visible {
+.ai-story-option:focus-visible,
+.ai-quiz-settings select:focus-visible {
   outline: 3px solid #f1d978;
   outline-offset: 3px;
 }
 .ai-form textarea:focus-visible,
 .ai-form input:focus-visible { outline-color: #e5d080; }
 .ai-privacy-note { color: #b7c1dd; }
-@media (max-width: 1100px) and (min-width: 761px) {
+@media (min-width: 761px) and (max-width: 1500px) {
+  .topbar {
+    width: min(100% - 24px, 1800px);
+    gap: 12px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .brand { gap: 8px; font-size: 18px; }
+  .brand-icon { width: 44px; height: 44px; }
+  .main-nav { gap: 2px; }
+  .main-nav .nav-link { gap: 4px; padding: 9px 5px; font-size: 12px; }
+}
+@media (max-width: 1300px) and (min-width: 761px) {
   .topbar { flex-wrap: wrap; justify-content: center; }
   .main-nav { flex-wrap: wrap; justify-content: center; }
 }
@@ -1923,6 +1988,8 @@ body {
   .ai-form-footer .button { width: 100%; }
   .ai-quiz-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ai-quiz-option { min-height: 110px; }
+  .word-quiz-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .word-quiz-option { min-height: 100px; }
   .ai-story-options { grid-template-columns: 1fr; }
   .ai-story-option { min-height: 75px; flex-direction: row; }
   .ai-story-option > span { font-size: 28px; }
