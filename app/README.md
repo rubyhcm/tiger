@@ -35,6 +35,7 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 ## Tính năng hiện có
 
 - Mỗi từ có biểu tượng riêng theo nghĩa, kèm phát âm bằng Web Speech API.
+- Trò chơi chọn hình hiển thị từ ngẫu nhiên kèm nghĩa tiếng Việt, bốn biểu tượng riêng biệt và âm báo đúng/sai.
 - Lọc từ luyện nói theo nhóm chủ đề hoặc xem toàn bộ từ.
 - Danh sách ôn tập được nhóm theo chủ đề.
 - Tự đọc điểm phát âm trên thang 10 sau khi chấm; lời nhận xét vẫn hiển thị bằng chữ.
