@@ -489,6 +489,16 @@ function findVocabularyTranslation(question) {
   return bestMatches.size === 1 ? bestMatches.values().next().value : undefined
 }
 
+function findExactVocabularyTranslation(phrase) {
+  const normalizedPhrase = normalizeVietnameseVocabularyText(phrase)
+  const matches = new Set(
+    vocabulary
+      .filter(({ translation }) => normalizeVietnameseVocabularyText(translation) === normalizedPhrase)
+      .map(({ word }) => word),
+  )
+  return matches.size === 1 ? matches.values().next().value : undefined
+}
+
 export async function translateVietnameseWord(question) {
   const vietnamese = typeof question === 'string' ? question.trim() : ''
   if (!vietnamese || vietnamese.length > 180) {
@@ -522,6 +532,9 @@ export async function translateVietnameseSentence(sentence) {
   if (!vietnamese || vietnamese.length > 250) {
     throw new Error('Câu tiếng Việt cần dịch phải có từ 1 đến 250 ký tự.')
   }
+
+  const vocabularyWord = findExactVocabularyTranslation(vietnamese)
+  if (vocabularyWord) return `The ${vocabularyWord}.`
 
   const content = await requestCompletion(
     [

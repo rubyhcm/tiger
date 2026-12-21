@@ -9,6 +9,7 @@ import {
   parseVietnameseSentenceTranslation,
   parseVietnameseWordTranslation,
   translateVietnameseWord,
+  translateVietnameseSentence,
   cleanTranscription,
   normalizeCompletionError,
   parseRoleplayTurn,
@@ -220,6 +221,11 @@ test('known vocabulary and common Vietnamese synonyms are translated without mod
   assert.equal(await translateVietnameseWord('Con heo tiếng Anh là gì?'), 'pig')
   assert.equal(await translateVietnameseWord('Con bò tiếng Anh là gì?'), 'cow')
   assert.equal(await translateVietnameseWord('Quyển sách tiếng Anh là gì?'), 'book')
+})
+
+test('a Vietnamese vocabulary noun phrase is translated directly without model guessing', async () => {
+  assert.equal(await translateVietnameseSentence('Con cáo.'), 'The fox.')
+  assert.equal(await translateVietnameseSentence('Con heo'), 'The pig.')
 })
 
 test('transcription removes speaker markers from the recognized question', () => {
