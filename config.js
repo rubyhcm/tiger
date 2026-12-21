@@ -11,7 +11,7 @@ const CONFIG = {
     CURRENT_STT_MODEL_INDEX: 0, // Will rotate on failures
     
     // General AI Assistant model (Free tier)
-    AI_MODEL: 'openrouter/auto', // Uses best available free model
+    AI_MODEL: 'openrouter/free', // Routes only to available free models
     
     // Endpoints
     CHAT_ENDPOINT: '/chat/completions',

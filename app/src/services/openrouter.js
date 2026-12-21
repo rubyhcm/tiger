@@ -1,9 +1,11 @@
+import { meetsPronunciationScore } from '../utils/textSimilarity'
+
 const API_URL = 'https://openrouter.ai/api/v1'
 const STT_MODELS = [
   'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   'fish-audio/transcribe-2-pro:free',
 ]
-const AI_MODEL = 'openrouter/auto'
+const AI_MODEL = 'openrouter/free'
 
 function getApiKey() {
   return import.meta.env.VITE_OPENROUTER_API_KEY?.trim()
@@ -63,7 +65,7 @@ export async function transcribeAudio(audioBlob) {
 
 export async function getPronunciationFeedback(targetWord, transcription, similarity) {
   const key = getApiKey()
-  const isCorrect = similarity >= 0.85
+  const isCorrect = meetsPronunciationScore(similarity)
   const fallback = isCorrect
     ? `Tuyệt vời! Bé đã nói từ “${targetWord}” rất tốt. Cùng học từ tiếp theo nhé!`
     : `Bé đã cố gắng rất giỏi! Từ này là “${targetWord}”. Bé nghe lại và thử nói chậm hơn nhé!`

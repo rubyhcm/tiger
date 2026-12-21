@@ -35,8 +35,9 @@ Khởi động lại Vite sau khi thay đổi biến môi trường. Không comm
 ## Tính năng hiện có
 
 - Thẻ từ vựng có phát âm bằng Web Speech API.
+- Tự đọc điểm phát âm trên thang 10 sau khi chấm; lời nhận xét vẫn hiển thị bằng chữ.
 - Ghi âm tối đa 10 giây và nghe lại bản ghi.
-- Tùy chọn nhận diện qua OpenRouter; tính điểm tương đồng bằng Levenshtein.
+- Tùy chọn nhận diện qua OpenRouter; điểm phát âm 4–10 được điều chỉnh khích lệ, từ 8/10 được tính là đúng.
 - Tự đưa từ cần luyện vào danh sách ôn; gỡ sau hai lần đúng liên tiếp.
 - Điểm, tiến độ, huy hiệu và lịch sử lưu trong LocalStorage.
 - Xuất dữ liệu học thành tệp JSON tại trang thành tích.

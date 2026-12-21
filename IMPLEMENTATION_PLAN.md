@@ -38,7 +38,7 @@ Xây dựng ứng dụng web tương tác giúp trẻ em 4-5 tuổi học tiến
    - **STT Models (Free tier - Rotate)**: 
      - `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
      - `fish-audio/transcribe-2-pro:free`
-   - **AI Assistant Model (Free tier)**: `openrouter/auto` (tự động chọn model free tốt nhất)
+   - **AI Assistant Model (Free tier)**: `openrouter/free` (chỉ định tuyến tới model miễn phí)
    - Input: base64-encoded audio hoặc multipart/form-data
 
 2. **Hạn chế của LLM trong phân tích âm thanh**
@@ -249,7 +249,7 @@ Xây dựng ứng dụng web tương tác giúp trẻ em 4-5 tuổi học tiến
 #### Task 9: Review System - Auto-Save Wrong Words
 - **Objective**: Tự động lưu từ sai và xây dựng chế độ ôn tập
 - **Implementation**:
-  - Logic trong `useAttempts.js`: similarity < 0.85 → add to reviewList
+  - Logic trong `useAttempts.js`: điểm phát âm < 8/10 → add to reviewList
   - `views/ReviewView.vue`: hiển thị từ cần ôn
   - Filter words, track số lần attempt
   - Remove logic: đúng 2 lần liên tiếp → xóa khỏi review

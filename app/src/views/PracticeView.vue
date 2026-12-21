@@ -1,10 +1,20 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AudioRecorder from '../components/AudioRecorder.vue'
 import { vocabulary } from '../data/vocabulary'
 import { useProgress } from '../composables/useProgress'
-import { getSimilarityScore } from '../utils/textSimilarity'
+import {
+  formatScoreOnTen,
+  getSimilarityScore,
+  meetsPronunciationScore,
+} from '../utils/textSimilarity'
+import {
+  formatScoreAnnouncement,
+  isSpeechSynthesisAvailable,
+  speakText,
+  stopSpeaking,
+} from '../utils/speech'
 import { getPronunciationFeedback, transcribeAudio } from '../services/openrouter'
 
 const route = useRoute()
@@ -26,14 +36,20 @@ const selectedWordId = ref(availableWords.value[selectedIndex.value]?.id)
 const selectedWord = computed(() => vocabulary.find((word) => word.id === selectedWordId.value))
 const progressTotal = computed(() => availableWords.value.length || 1)
 const progressPosition = computed(() => Math.min(selectedIndex.value + 1, progressTotal.value))
+const scoreOutOfTen = computed(() =>
+  result.value ? formatScoreOnTen(result.value.similarity) : 0,
+)
 const audioBlob = ref(null)
 const transcriptionInput = ref('')
 const result = ref(null)
 const busy = ref(false)
 const errorMessage = ref('')
 const serviceNotice = ref('')
+const speechNotice = ref('')
+const canSpeakScore = computed(isSpeechSynthesisAvailable)
 
 function onRecording(blob) {
+  stopSpeaking()
   audioBlob.value = blob
   transcriptionInput.value = ''
   result.value = null
@@ -45,6 +61,7 @@ async function checkPronunciation() {
   busy.value = true
   errorMessage.value = ''
   serviceNotice.value = ''
+  speechNotice.value = ''
   try {
     let transcription = transcriptionInput.value.trim()
     if (!transcription && audioBlob.value) {
@@ -62,7 +79,7 @@ async function checkPronunciation() {
     } catch (error) {
       serviceNotice.value = `Chưa lấy được lời nhắn từ AI: ${error.message}`
       feedback =
-        similarity >= 0.85
+        meetsPronunciationScore(similarity)
           ? `Tuyệt vời! Bé đã nói từ “${selectedWord.value.word}” rất tốt.`
           : `Bé đã cố gắng rất giỏi! Hãy nghe lại từ “${selectedWord.value.word}” rồi thử lần nữa nhé!`
     }
@@ -74,6 +91,7 @@ async function checkPronunciation() {
       feedback,
     })
     result.value = attempt
+    speakScore()
   } catch (error) {
     errorMessage.value = error.message || 'Mình chưa kiểm tra được. Bé thử lại nhé!'
   } finally {
@@ -82,6 +100,7 @@ async function checkPronunciation() {
 }
 
 function tryAgain() {
+  stopSpeaking()
   result.value = null
   transcriptionInput.value = ''
   audioBlob.value = null
@@ -105,13 +124,23 @@ function nextWord() {
 }
 
 function speakWord() {
-  if (!selectedWord.value || !('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(selectedWord.value.word)
-  utterance.lang = 'en-US'
-  utterance.rate = 0.78
-  window.speechSynthesis.speak(utterance)
+  if (!selectedWord.value) return
+  speakText(selectedWord.value.word, { lang: 'en-US', rate: 0.78 })
 }
+
+function speakScore() {
+  if (!result.value) return
+  const didSpeak = speakText(formatScoreAnnouncement(scoreOutOfTen.value), {
+    lang: 'vi-VN',
+    rate: 0.9,
+    pitch: 1.05,
+  })
+  if (!didSpeak) {
+    speechNotice.value = 'Trình duyệt này chưa hỗ trợ đọc điểm số thành tiếng.'
+  }
+}
+
+onBeforeUnmount(stopSpeaking)
 </script>
 
 <template>
@@ -184,10 +213,17 @@ function speakWord() {
           <div class="score-track" role="img" :aria-label="`Độ giống ${Math.round(result.similarity * 100)} phần trăm`">
             <span :style="{ width: `${Math.round(result.similarity * 100)}%` }"></span>
           </div>
-          <p class="score-caption">Độ giống: {{ Math.round(result.similarity * 100) }}% · +{{ result.correct ? 10 : 2 }} điểm</p>
+          <p class="score-caption">Điểm phát âm: {{ scoreOutOfTen }}/10 · Thưởng {{ result.correct ? '+10' : '+2' }} điểm</p>
           <p class="feedback-copy">{{ result.feedback }}</p>
           <p v-if="serviceNotice" class="message message-warning" role="status">{{ serviceNotice }}</p>
+          <p v-if="speechNotice" class="message message-warning" role="status">{{ speechNotice }}</p>
           <div class="result-actions">
+            <button
+              v-if="canSpeakScore"
+              class="button button-sound"
+              type="button"
+              @click="speakScore"
+            >🔊 Nghe điểm số</button>
             <button class="button button-secondary" type="button" @click="tryAgain">Thử lại</button>
             <button class="button button-primary" type="button" @click="nextWord">Từ tiếp theo →</button>
           </div>

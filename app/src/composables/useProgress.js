@@ -1,9 +1,9 @@
 import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
 import { v4 as uuid } from 'uuid'
+import { meetsPronunciationScore } from '../utils/textSimilarity'
 
 const STORAGE_KEY = 'be-hoc-tieng-anh:v1'
-const CORRECT_THRESHOLD = 0.85
 
 function createInitialState() {
   const now = Date.now()
@@ -41,7 +41,7 @@ const correctAttemptCount = computed(
 )
 
 function addAttempt({ word, transcription, similarity, feedback }) {
-  const correct = similarity >= CORRECT_THRESHOLD
+  const correct = meetsPronunciationScore(similarity)
   const attempt = {
     id: uuid(),
     userId: state.value.user.id,

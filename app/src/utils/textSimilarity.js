@@ -29,8 +29,17 @@ export function getSimilarityScore(first, second) {
   return 1 - calculateLevenshteinDistance(left, right) / longest
 }
 
-export function isPronunciationCorrect(transcription, target, threshold = 0.85) {
-  return getSimilarityScore(transcription, target) >= threshold
+export function isPronunciationCorrect(transcription, target, passingScore = 8) {
+  return meetsPronunciationScore(getSimilarityScore(transcription, target), passingScore)
+}
+
+export function formatScoreOnTen(similarity) {
+  const clampedSimilarity = Math.max(0, Math.min(1, similarity))
+  return Number((4 + clampedSimilarity * 6).toFixed(1))
+}
+
+export function meetsPronunciationScore(similarity, passingScore = 8) {
+  return formatScoreOnTen(similarity) >= passingScore
 }
 
 function normalize(value) {
