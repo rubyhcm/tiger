@@ -107,6 +107,14 @@ function shuffleCard() {
           </span>
           <span class="teaser-arrow" aria-hidden="true">→</span>
         </RouterLink>
+        <RouterLink class="side-card review-teaser sentence-teaser" to="/sentence-builder">
+          <span class="side-icon" aria-hidden="true">🧱</span>
+          <span>
+            <strong>Nghe và xếp câu</strong>
+            <small>Nghe rồi ghép các thẻ từ</small>
+          </span>
+          <span class="teaser-arrow" aria-hidden="true">→</span>
+        </RouterLink>
         <RouterLink class="side-card review-teaser" to="/review">
           <span class="side-icon" aria-hidden="true">🌱</span>
           <span>

@@ -12,6 +12,7 @@ const links = [
   { to: '/listen', name: 'ListenChoose', label: 'Nghe chọn', icon: '🔊' },
   { to: '/matching', name: 'ImageMatching', label: 'Ghép cặp', icon: '🔗' },
   { to: '/stories', name: 'Stories', label: 'Truyện kể', icon: '📖' },
+  { to: '/sentence-builder', name: 'SentenceBuilder', label: 'Xếp câu', icon: '🧱' },
   { to: '/review', name: 'Review', label: 'Ôn tập', icon: '🌟' },
   { to: '/stats', name: 'Stats', label: 'Thành tích', icon: '🏆' },
 ]

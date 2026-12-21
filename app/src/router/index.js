@@ -32,6 +32,11 @@ const routes = [
     component: () => import('../views/StoriesView.vue')
   },
   {
+    path: '/sentence-builder',
+    name: 'SentenceBuilder',
+    component: () => import('../views/SentenceBuilderView.vue')
+  },
+  {
     path: '/review',
     name: 'Review',
     component: () => import('../views/ReviewView.vue')
