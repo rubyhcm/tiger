@@ -21,10 +21,11 @@ test('distance and score cover differences and empty input', () => {
 })
 
 test('pronunciation scores are formatted on a ten-point scale', () => {
-  assert.equal(formatScoreOnTen(1), 10)
+  assert.equal(formatScoreOnTen(getSimilarityScore('cat', 'cat')), 10)
   assert.equal(formatScoreOnTen(0.85), 9.1)
   assert.equal(formatScoreOnTen(2 / 3), 8)
-  assert.equal(formatScoreOnTen(0.5), 7)
+  assert.equal(formatScoreOnTen(0.5), 6.8)
+  assert.equal(formatScoreOnTen(getSimilarityScore('no no', 'cat')), 0)
   assert.equal(meetsPronunciationScore(2 / 3), true)
   assert.equal(meetsPronunciationScore(0.5), false)
   assert.equal(isPronunciationCorrect('cut', 'cat'), true)

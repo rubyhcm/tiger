@@ -35,7 +35,7 @@ export function isPronunciationCorrect(transcription, target, passingScore = 8) 
 
 export function formatScoreOnTen(similarity) {
   const clampedSimilarity = Math.max(0, Math.min(1, similarity))
-  return Number((4 + clampedSimilarity * 6).toFixed(1))
+  return Number((10 * clampedSimilarity ** 0.55).toFixed(1))
 }
 
 export function meetsPronunciationScore(similarity, passingScore = 8) {

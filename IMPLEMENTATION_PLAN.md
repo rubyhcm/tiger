@@ -36,8 +36,8 @@ Xây dựng ứng dụng web tương tác giúp trẻ em 4-5 tuổi học tiến
 1. **OpenRouter API** (https://openrouter.ai/docs/guides/overview/multimodal/stt)
    - Endpoint: `/api/v1/audio/transcriptions` cho STT, `/api/v1/chat/completions` cho AI feedback
    - **STT Models (Free tier - Rotate)**: 
-     - `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
      - `fish-audio/transcribe-2-pro:free`
+     - `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
    - **AI Assistant Model (Free tier)**: `openrouter/free` (chỉ định tuyến tới model miễn phí)
    - Input: base64-encoded audio hoặc multipart/form-data
 

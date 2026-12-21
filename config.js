@@ -5,8 +5,8 @@ const CONFIG = {
     
     // Speech-to-Text models (Free tier) - Rotate between these for better availability
     STT_MODELS: [
-        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-        'fish-audio/transcribe-2-pro:free'
+        'fish-audio/transcribe-2-pro:free',
+        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free'
     ],
     CURRENT_STT_MODEL_INDEX: 0, // Will rotate on failures
     

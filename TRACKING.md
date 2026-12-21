@@ -81,8 +81,8 @@ tiger/
 ### OpenRouter API
 - Endpoint STT: `/api/v1/audio/transcriptions`
 - **STT Models (Free tier - with rotation)**:
-  - Primary: `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
-  - Fallback: `fish-audio/transcribe-2-pro:free`
+  - Primary: `fish-audio/transcribe-2-pro:free`
+  - Fallback: `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
 - **AI Feedback Model (Free tier)**: `openrouter/free` (routes to free models only)
 - Input: base64-encoded audio hoặc multipart/form-data
 - Strategy: Rotate giữa các STT model khi gặp lỗi để tối ưu availability

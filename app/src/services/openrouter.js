@@ -2,8 +2,8 @@ import { meetsPronunciationScore } from '../utils/textSimilarity'
 
 const API_URL = 'https://openrouter.ai/api/v1'
 const STT_MODELS = [
-  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   'fish-audio/transcribe-2-pro:free',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
 ]
 const AI_MODEL = 'openrouter/free'
 
@@ -34,6 +34,7 @@ export async function transcribeAudio(audioBlob) {
     const form = new FormData()
     form.append('file', audioBlob, 'recording.webm')
     form.append('model', model)
+    form.append('language', 'en')
 
     try {
       const response = await fetch(`${API_URL}/audio/transcriptions`, {

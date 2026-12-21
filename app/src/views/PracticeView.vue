@@ -34,6 +34,9 @@ if (startingWordId) {
 
 const selectedWordId = ref(availableWords.value[selectedIndex.value]?.id)
 const selectedWord = computed(() => vocabulary.find((word) => word.id === selectedWordId.value))
+const selectedWordIsAvailable = computed(() =>
+  availableWords.value.some((word) => word.id === selectedWordId.value),
+)
 const progressTotal = computed(() => availableWords.value.length || 1)
 const progressPosition = computed(() => Math.min(selectedIndex.value + 1, progressTotal.value))
 const scoreOutOfTen = computed(() =>
@@ -108,6 +111,24 @@ function tryAgain() {
   serviceNotice.value = ''
 }
 
+function selectWord(wordId) {
+  const index = availableWords.value.findIndex((word) => word.id === wordId)
+  if (index < 0) return
+  selectedIndex.value = index
+  selectedWordId.value = availableWords.value[index].id
+  tryAgain()
+}
+
+function previousWord() {
+  if (!availableWords.value.length) return
+  const currentIndex = availableWords.value.findIndex((word) => word.id === selectedWordId.value)
+  const previousIndex =
+    currentIndex >= 0
+      ? (currentIndex - 1 + availableWords.value.length) % availableWords.value.length
+      : (selectedIndex.value - 1 + availableWords.value.length) % availableWords.value.length
+  selectWord(availableWords.value[previousIndex].id)
+}
+
 function nextWord() {
   if (!availableWords.value.length) {
     selectedWordId.value = undefined
@@ -115,12 +136,11 @@ function nextWord() {
     return
   }
   const currentIndex = availableWords.value.findIndex((word) => word.id === selectedWordId.value)
-  selectedIndex.value =
+  const nextIndex =
     currentIndex >= 0
       ? (currentIndex + 1) % availableWords.value.length
       : selectedIndex.value % availableWords.value.length
-  selectedWordId.value = availableWords.value[selectedIndex.value].id
-  tryAgain()
+  selectWord(availableWords.value[nextIndex].id)
 }
 
 function speakWord() {
@@ -170,6 +190,36 @@ onBeforeUnmount(stopSpeaking)
           <p>{{ selectedWord.translation }}</p>
           <button class="button button-sound" type="button" @click="speakWord">🔊 Nghe phát âm</button>
         </div>
+        <div class="word-picker">
+          <button
+            class="button button-quiet"
+            type="button"
+            :disabled="availableWords.length < 2"
+            aria-label="Từ trước"
+            @click="previousWord"
+          >←</button>
+          <label class="sr-only" for="practice-word-select">Chọn từ cần luyện</label>
+          <select
+            id="practice-word-select"
+            :value="selectedWordId"
+            aria-label="Chọn từ cần luyện"
+            @change="selectWord(Number($event.target.value))"
+          >
+            <option v-if="selectedWord && !selectedWordIsAvailable" :value="selectedWord.id">
+              {{ selectedWord.word }} — {{ selectedWord.translation }}
+            </option>
+            <option v-for="word in availableWords" :key="word.id" :value="word.id">
+              {{ word.emoji }} {{ word.word }} — {{ word.translation }}
+            </option>
+          </select>
+          <button
+            class="button button-quiet"
+            type="button"
+            :disabled="availableWords.length < 2"
+            aria-label="Từ tiếp"
+            @click="nextWord"
+          >→</button>
+        </div>
         <div class="word-progress" aria-label="Tiến độ từ vựng">
           <span :style="{ width: `${(progressPosition / progressTotal) * 100}%` }"></span>
         </div>
@@ -209,7 +259,7 @@ onBeforeUnmount(stopSpeaking)
           <span class="result-emoji" aria-hidden="true">{{ result.correct ? '🎉' : '💛' }}</span>
           <p class="eyebrow">{{ result.correct ? 'BÉ LÀM ĐƯỢC RỒI!' : 'CỐ GẮNG TUYỆT VỜI!' }}</p>
           <h2>{{ result.correct ? 'Giỏi lắm!' : 'Mình thử lại nhé!' }}</h2>
-          <p class="spoken-result">Bé nói: <strong>“{{ result.transcription }}”</strong></p>
+          <p class="spoken-result">Máy nghe được: <strong>“{{ result.transcription }}”</strong></p>
           <div class="score-track" role="img" :aria-label="`Độ giống ${Math.round(result.similarity * 100)} phần trăm`">
             <span :style="{ width: `${Math.round(result.similarity * 100)}%` }"></span>
           </div>
